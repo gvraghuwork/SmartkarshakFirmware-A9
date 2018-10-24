@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<profile>
+<softDir>
+chipgen/Modem2G</softDir>
+<project>
+To Be Determined</project>
+<mainScript>
+CoolWatcher/cwblank.rb</mainScript>
+<hardXmd>
+</hardXmd>
+<softXmd>
+</softXmd>
+<gdbExe>mips-gdb/bin/mips-elf-insight.exe</gdbExe>
+<lastElfForDebug>D:/Practice/A9GSM/GPRS_C_SDK/hex/smartkarshak/smartkarshak_BASE_csdk_debug.elf</lastElfForDebug>
+</profile>
