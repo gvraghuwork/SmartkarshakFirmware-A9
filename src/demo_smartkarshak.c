@@ -8,10 +8,8 @@
 #include "systemconf.h"
 
 static HANDLE systemTasks = NULL;
-static HANDLE DTMF_Task_Handle = NULL;
+//static HANDLE DTMF_Task_Handle = NULL;
 static HANDLE SMS_Task_Handle = NULL;
-
-DTMF_Event_t* dtmfEvent;
 
 void GSMfunction(API_Event_t *systemEvent)
 {
@@ -95,12 +93,17 @@ void GSMfunction(API_Event_t *systemEvent)
 			Trace(1,"answer fail");
 		break;
 	case API_EVENT_ID_CALL_ANSWER:
+		Call_Status = true;
+		break;
+	case API_EVENT_ID_CALL_HANGUP:
+		Call_Status = false;
 		break;
 	case API_EVENT_ID_CALL_DTMF:
 		Trace(1,"Received para11 = %d, para12 = %d , pParam1 = %s, pParam2 = %s",
 				systemEvent->param1,systemEvent->param2,systemEvent->pParam1,systemEvent->pParam2);
-		dtmfEvent->DTMFTone = systemEvent->param1;
-		OS_SendEvent(DTMF_Task_Handle,dtmfEvent,OS_TIME_OUT_WAIT_FOREVER,OS_EVENT_PRI_NORMAL);
+	//	dtmfEvent->DTMFTone = systemEvent->param1;
+	//	OS_SendEvent(IVRS_Task_Handle,dtmfEvent,OS_TIME_OUT_WAIT_FOREVER,OS_EVENT_PRI_NORMAL);
+		IVRS_ReqNum = systemEvent->param1;
 		break;
 	default:
 		break;
@@ -137,8 +140,9 @@ void smartkarshak_Main()
 	clearRelaysHandle = OS_CreateTask(ClearRelays,NULL,NULL,256,10,0,0,"This Task Clears Relay");
 //	SysStart();
 	systemStartHandle = OS_CreateTask(SysStart,NULL,NULL,4096,6,0,0,"This tasks starts Hardware");
-	DTMF_Task_Handle = OS_CreateTask(DTMF_Task,NULL,NULL,512,9,0,0,"This tasks handles DTMF codes");
+//	DTMF_Task_Handle = OS_CreateTask(DTMF_Task,NULL,NULL,512,9,0,0,"This tasks handles DTMF codes");
 	SMS_Task_Handle =  OS_CreateTask(SMS_Task,NULL,NULL,4096,45,0,0,"This task handles SMS events");
+	IVRS_Task_Handle = OS_CreateTask(IVRS_Task,NULL,NULL,4096,11,0,0,"This task Handles IVRS");
 }
 
 void SMS_Task(void* pData)
@@ -167,31 +171,37 @@ void SMS_Task(void* pData)
 	{
 		if(OS_WaitEvent(SMS_Task_Handle,(void **)&SMSevent,OS_TIME_OUT_WAIT_FOREVER))
 		{
-			if(strcmp(SMSevent->pParam2,"START"))
-				MotorOn();
-			if(strcmp(SMSevent->pParam2,"STOP"))
-				MotorOff();
-			if((PhA == true) && (PhB == true) && (PhC == true))
-				strcpy(Smsdata,"Power Ok\n");
-			else
-				strcpy(Smsdata,"Power Fail\n");
-			if(MStatus == true)
-				strcat(Smsdata,"Motor Running");
-			else
-				strcat(Smsdata,"Motor Not Running");
-			SMS_SetFormat(SMS_FORMAT_TEXT,0);
-			substring(SMSevent->pParam1,SMSNum,5,10);
-		    Trace(1,"Received message from Phone number %s, length = %d",SMSNum,strlen(SMSNum));
-		    Trace(1,"Sending Message data %s, length = %d",Smsdata, strlen(Smsdata));
-		    SMS_LocalLanguage2Unicode(Smsdata,strlen(Smsdata),SMS_ENCODE_TYPE_UNICODE,&unicode,&unicodeLen);
-		    if(SMS_SendMessage(SMSNum,unicode,unicodeLen,SIM0))
-		    	Trace(1,"Send message success");
-		    else
-		    	Trace(1,"Message sent fail");
-	//	    Trace(1,"Received message from Phone number %s",SMSNum);
-			Trace(1,"Received Msg Header = %s",SMSevent->pParam1);
-			Trace(1,"Received Msg data = %s",SMSevent->pParam2);
-		OS_Free(unicode);
+			if(
+				(strcmp(SMSevent->pParam2,"START")==0)
+				||(strcmp(SMSevent->pParam2,"STOP")==0)
+				)
+			{
+				if(strcmp(SMSevent->pParam2,"START")==0)
+					MotorOn();
+				if(strcmp(SMSevent->pParam2,"STOP")==0)
+					MotorOff();
+				if((PhA == true) && (PhB == true) && (PhC == true))
+					strcpy(Smsdata,"Power Ok\n");
+				else
+					strcpy(Smsdata,"Power Fail\n");
+				if(MStatus == true)
+					strcat(Smsdata,"Motor Running");
+				else
+					strcat(Smsdata,"Motor Not Running");
+				SMS_SetFormat(SMS_FORMAT_TEXT,0);
+				substring(SMSevent->pParam1,SMSNum,5,10);
+				Trace(1,"Received message from Phone number %s, length = %d",SMSNum,strlen(SMSNum));
+				Trace(1,"Sending Message data %s, length = %d",Smsdata, strlen(Smsdata));
+				SMS_LocalLanguage2Unicode(Smsdata,strlen(Smsdata),SMS_ENCODE_TYPE_UNICODE,&unicode,&unicodeLen);
+				if(SMS_SendMessage(SMSNum,unicode,unicodeLen,SIM0))
+					Trace(1,"Send message success");
+				else
+					Trace(1,"Message sent fail");
+				//	    Trace(1,"Received message from Phone number %s",SMSNum);
+				Trace(1,"Received Msg Header = %s",SMSevent->pParam1);
+				Trace(1,"Received Msg data = %s",SMSevent->pParam2);
+				OS_Free(unicode);
+			}
 		OS_Free(SMSevent->pParam1);
 		OS_Free(SMSevent->pParam2);
 		OS_Free(SMSevent);
@@ -204,6 +214,8 @@ void SMS_Task(void* pData)
 		OS_Sleep(250);
 	}
 }
+
+#if 0
 void DTMF_Task(void *pData)
 {
 	DTMF_Event_t* dtmfeVent = NULL;
@@ -245,4 +257,4 @@ void DTMF_Task(void *pData)
 	//	AUDIO_MicSetMute(false);
 	}
 }
-
+#endif

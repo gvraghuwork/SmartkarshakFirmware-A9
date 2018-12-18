@@ -1,0 +1,102 @@
+000	- 	Welcome To Smart Karshak.  Smart control of your Pump Set
+001	-	Pump Set is running, Press 2 to stop
+002	- 	Power Supply Available, Pump Set is not running, Press 1 to Start
+003	- 	No Power Supply
+004	- 	Goto settings Menu, Press 3
+005	- 	Pump set is successfully Started
+006	- 	Pump Set is Successfully Stopped
+007	-	
+008	-	
+009	-	
+010	-	Welcome to Settings Page
+011	-	Goto Auto Start Menu, Press 1
+012	-	Goto Security Menu, Press 2
+013	-	Goto Auto Alerts Menu, Press 3
+014	-
+015	-
+016	-
+017	-
+018	-
+019	-
+020	-	Welcome to Auto Start Configuration
+021	-	Auto Start is Enabled
+022	-	Auto Start is Disabled
+023	-	To Enable Auto Start, Press 1
+024	-	To Disable Auto Start, Press 2
+025	-	Press 1, to confirm Auto Start Enable
+026	-	
+027	-	
+028	-
+029	-
+030	-	Welcome to Security Configuration
+031	-	Your Device is Secured
+032	-	Your Device is Not Secured
+033	-	Press 1, to Enable Security
+034	-	Press 2, to Disable Security
+035	-	Press 3, to Register a New Number
+036	-	Press 4, to Delete Number
+037	-	Press 5, to Read the Numbers Present
+038	-	No Numbers Registered, Please Enter atleast one Phone Number to enable security
+039	-
+040	-	To goto Previous Menu, Press Hash
+041	-	To goto main menu, press star
+042	-	To Read the Menu Again, Press 9
+043	-
+044	-
+045	-
+046	-
+047	-
+048	-	Zero
+049	-	One
+050	-	Two
+051	-	Three
+052	-	Four
+053	-	Five
+054	- 	Six
+055	-	Seven
+056	-	Eight
+057	-	Nine
+058	-
+059	-
+060	-	Please Enter a New Number followed by hash
+061	-	The Number you have entered is
+062	-	To confirm, Press 1
+063	-	To Enter a new Number, Press 2
+064	-	Your Number is successfully Registered
+065	-
+066	-
+067	-
+068	-
+069	-
+070	-	Press 0 to 9 to read registered numbers
+071	-	The Number at 
+072	-	Location is
+073	-	No number is present at location
+074	-
+075	-
+076	-
+077	-
+078	-
+079	-
+080	-	Press the Number 0 to 9 to delete
+081	-	To Confirm Deletion, press 1
+082	-	No Number is present to delete at Location
+083	-	Successfully Deleted
+084	-
+085	-
+086	-
+087	-
+088	-
+089	-
+090	-
+091	-	
+092	-
+093	-
+094	-
+095	-
+096	-
+097	-
+098	-
+099	-
+100	-
+ 

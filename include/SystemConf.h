@@ -34,6 +34,7 @@
 #include "jsmn.h"
 
 #include "ReqProc.h"
+#include "IVRS.h"
 
 #define ApnName				"airtelgprs.com"
 #define NetworkRetryDelay	60				//in Seconds Seconds
@@ -44,13 +45,19 @@
 #define		MQTT_PORT		1883
 #define 	FilBufSize		1024
 
-#define OnRelayPin		3
-#define OffRelayPin		2
-#define PhAPin			6
-#define PhBPin			7
-#define PhCPin			26
-#define MotStatPin		29
-#define DiagLedPin		25
+#define OnRelayPin		28
+#define OffRelayPin		30
+#define PhAPin			5
+#define PhBPin			6
+#define PhCPin			7
+#define MotStatPin		2
+#define DiagLedPin		27
+
+#define wt588_Reset_Pin 25
+#define wt588_MOSI_Pin 	3
+#define wt588_SCK_Pin	0
+#define wt588_CS_Pin	1
+#define wt588_Busy_Pin	4
 
 #define		STRCAT(buf,name,val,coma)	strcat(buf," \"");strcat(buf,name);strcat(buf,"\" : \"");strcat(buf,val);strcat(send_buf,"\" "coma)
 
@@ -84,6 +91,13 @@ extern HANDLE 	pwrMonitorHandle;		//declared in StartDiag.c
 extern HANDLE 	clearRelaysHandle;	//declared in StartDiag.c
 extern HANDLE	NetworkMonitorTaskHandle;	//declared in StartDiag.c
 
+extern HANDLE 	IVRS_Task_Handle;		//declared in IVRS.c
+
+extern DTMF_Event_t* dtmfEvent;			//declared in IVRS.c
+extern volatile uint8_t IVRS_ReqNum;				//declared in IVRS.c as OS_WaitEvent does not have timout so global variable is used.
+
+extern volatile bool Call_Status;				//declared in IVRS.c
+
 extern MQTT_Client_t* MQTTclient;  //declared in MQTT.c
 
 //These are GPIO pin configuration structures declared in StartDiag.c
@@ -106,6 +120,7 @@ void MotorOff(void);					//defined in StartDiag.c
 int jsonget(const char *, jsmntok_t *, const char *, char *v, int );//defined in utilities.h
 void DTMF_Task(void *);					//defined in demo_smartkarshak.c
 void SMS_Task(void *);					//defined in demo_smartkarshak.c
+void IVRS_Task(void *);					//defined in IVRS.c
 void dtmfPlayTone(uint8_t , bool ,uint32_t ); //defined in utilities.c
 void substring(char *, char *, int , int );
 
