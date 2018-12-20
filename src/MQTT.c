@@ -147,7 +147,7 @@ void MQTTTaskEventDispatch(MQTT_Event_t* pEvent)
     }
 }
 
-void MQTTTask(void *pData)
+void MQTT_Task(void *pData)
 {
     MQTT_Event_t* mqttevent=NULL;
 	char truefalse = 1;

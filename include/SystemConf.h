@@ -26,7 +26,10 @@
 #include "api_socket.h"
 #include "api_info.h"
 #include "api_audio.h"
+#include "api_fs.h"
 #include "customtypes.h"
+#include "api_charset.h"
+
 
 #include "reg8955/global_macros.h"
 #include "reg8955/aif.h"
@@ -61,6 +64,9 @@
 
 #define		STRCAT(buf,name,val,coma)	strcat(buf," \"");strcat(buf,name);strcat(buf,"\" : \"");strcat(buf,val);strcat(send_buf,"\" "coma)
 
+#define AutoStartFile	"/AutoStart.conf"
+extern uint8_t autofile[50];	//declared in IVRS.c
+extern uint32_t autofilelen;	//declared in IVRS.c
 typedef struct{
 	uint8_t DTMFTone;
 }DTMF_Event_t;
@@ -90,11 +96,12 @@ extern HANDLE 	systemStartHandle; //declared in StartDiag.c
 extern HANDLE 	pwrMonitorHandle;		//declared in StartDiag.c
 extern HANDLE 	clearRelaysHandle;	//declared in StartDiag.c
 extern HANDLE	NetworkMonitorTaskHandle;	//declared in StartDiag.c
+extern HANDLE 	AutoStartTaskHandle;		//declared in StartDiag.c
 
 extern HANDLE 	IVRS_Task_Handle;		//declared in IVRS.c
 
 extern DTMF_Event_t* dtmfEvent;			//declared in IVRS.c
-extern volatile uint8_t IVRS_ReqNum;				//declared in IVRS.c as OS_WaitEvent does not have timout so global variable is used.
+extern volatile uint8_t dtmfrcvd;		//declared in IVRS.c as OS_WaitEvent does not have timout so global variable is used.
 
 extern volatile bool Call_Status;				//declared in IVRS.c
 
@@ -108,20 +115,34 @@ extern int SystemErrNo;  //The error number is stored in this value, various sys
 extern char rcv_buffer[];  //declared in MqttClient.c
 extern char send_buffer[]; //Declared in MqttClient.c
 
+//Functions
 void SysStart();					//defined in StartDiag.c
 void HardwareMainInit(void);			//defined in StartDiag.c
 void SysMainStart(void);				//defined in StartDiag.c
-void ClearRelays(void *);				//defined in ReqProc.c
-void PwrStatRead(void *);				//defined in Smart_Irrig_main.c
-void DiagTask(void *);					//defined in StartDiag.c
-void MQTTTask(void *);					//defined in MQTT.c
+int jsonget(const char *, jsmntok_t *, const char *, char *v, int );//defined in utilities.h
 void MotorOn(void);						//defined in StartDiag.c
 void MotorOff(void);					//defined in StartDiag.c
-int jsonget(const char *, jsmntok_t *, const char *, char *v, int );//defined in utilities.h
+void dtmfPlayTone(uint8_t , bool ,uint32_t ); //defined in utilities.c
+void substring(char *, char *, int , int );
+bool AutoStartCheck(void);				//defined in StartDiag.c
+
+//Tasks
+void AutoStart_Task(void *);			//defined in StartDiag.c
+void ClearRelays_Task(void *);			//defined in ReqProc.c
+void PwrStatRead_Task(void *);			//defined in StartDiag.c
 void DTMF_Task(void *);					//defined in demo_smartkarshak.c
 void SMS_Task(void *);					//defined in demo_smartkarshak.c
 void IVRS_Task(void *);					//defined in IVRS.c
-void dtmfPlayTone(uint8_t , bool ,uint32_t ); //defined in utilities.c
-void substring(char *, char *, int , int );
+void Diag_Task(void *);					//defined in StartDiag.c
+void MQTT_Task(void *);					//defined in MQTT.c
 
+#define AutoStart_Task_prio			40
+#define ClearRelays_Task_prio		26
+#define PwrStatRead_Task_prio		25
+#define DTMF_Task_prio				28
+#define SMS_Task_prio				35
+#define IVRS_Task_prio				27
+#define Diag_Task_prio				39
+#define MQTT_Task_prio				36
+#define NetworkMonitor_Task_prio	15
 #endif /* SYSTEMCONF_H_ */

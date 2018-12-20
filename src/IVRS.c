@@ -6,18 +6,18 @@
  */
 #include "SystemConf.h"
 
-#define IVRS_TimMax		30
+#define IVRS_TimMax		15000
 GPIO_config_t wt588_Reset,wt588_MOSI,wt588_SCK,wt588_CS,wt588_Busy;
 GPIO_LEVEL wt588_Busy_Level;
 volatile bool Call_Status;
 DTMF_Event_t* dtmfEvent;
 HANDLE 	IVRS_Task_Handle;
-volatile uint8_t IVRS_ReqNum;
-
+volatile uint8_t dtmfrcvd;
+uint8_t autofile[50];
+uint32_t autofilelen;
 void IVRS_Task(void* pData)
 {
 //	DTMF_Event_t* IVRS_Request = NULL;  //as OS_WaitEvent does not have timout used a global variable
-	int8_t IVRS_Timout;
 
 	dtmfEvent = (DTMF_Event_t *)OS_Malloc(sizeof(DTMF_Event_t));
 					//allocate memory for global unit
@@ -56,33 +56,20 @@ void IVRS_Task(void* pData)
 				if((PhA == true)&&(PhB == true)&&(PhC==true)&&(MStatus==true))
 				{	//if power is available and motor is running
 					Play_wt588(VMSG_MSTOP_Req);
-					OS_Sleep(1000);
+					OS_Sleep(VMSG_Interval);
 				}
 				else if((PhA == true)&&(PhB == true)&&(PhC==true)&&(MStatus==false))
 				{	//if power is available and motor is not running
 					Play_wt588(VMSG_MSTART_Req);
-					OS_Sleep(1000);
+					OS_Sleep(VMSG_Interval);
 				}
 				else
 				{//if power is not available and motor is not running.
 					Play_wt588(VMSG_NoSupply);
-					OS_Sleep(1000);
+					OS_Sleep(VMSG_Interval);
 				}
-				Play_wt588(VMSG_SettingsMenu);
-				OS_Sleep(1000);
-				IVRS_Timout = 0;
-				while(1)
-				{
-					if(IVRS_ReqNum != 0xff)
-						break;
-					else
-					{
-						OS_Sleep(500);
-						if(IVRS_Timout++ > IVRS_TimMax)
-							break;
-					}
-				}
-				switch(IVRS_ReqNum)
+//				OS_Sleep(1000);
+				switch(IVRS_ReqWait(IVRS_TimMax))
 				{
 					case '1':
 						if((PhA == true)&&(PhB == true)&&(PhC==true))
@@ -104,12 +91,12 @@ void IVRS_Task(void* pData)
 							Play_wt588(VMSG_MFAIL_Resp);
 						break;
 					case '3':
+						IVRS_Settings();
 						break;
 					default:
+						Play_wt588(VMSG_SettingsMenu);
 						break;
 				}
-				IVRS_ReqNum = 0xff;
-			//	OS_Free(IVRS_Request);
 				if(!Call_Status)
 					break;
 			}  //End of call loop
@@ -149,4 +136,162 @@ void Play_wt588(uint8_t PlayNum)
 		if(BusyTmout++>60)
 			break;
 	}while(!wt588_Busy_Level);
+}
+//function for IVRS Settings page
+void IVRS_Settings()
+{
+	uint8_t IVRS_SubMenuResp;
+	while(1)
+	{
+		IVRS_SettingsMenu();
+		switch(IVRS_ReqWait(IVRS_TimMax))
+		{
+			case '1':
+				IVRS_SubMenuResp = IVRS_AutoSettings();
+				if((IVRS_SubMenuResp == 42) || (IVRS_SubMenuResp == 35))  //* = 42 or # = 35
+					return;
+				break;
+			case '2':
+				break;
+			case '3':
+				break;
+			case '#':
+				return;
+				break;
+			case '*':
+				return;
+				break;
+			case '9':
+				break;
+		}
+	}
+}
+//function to read all Menu options in Settings page
+void IVRS_SettingsMenu()
+{
+	GobackKeyRcvd;
+	Play_wt588(VMSG_SettingsWlcme);
+	GobackKeyRcvd;
+	Play_wt588(VMSG_AutoStartMenu);
+	GobackKeyRcvd;
+	Play_wt588(VMSG_SecurityMenu);
+	GobackKeyRcvd;
+	Play_wt588(VMSG_AlertsMenu);
+	GobackKeyRcvd;
+	IVRS_NavigationMenu();
+}
+//function to read navigation options
+void IVRS_NavigationMenu(void)
+{
+	GobackKeyRcvd;
+	Play_wt588(VMSG_GotoPrevMenu);
+	GobackKeyRcvd;
+	Play_wt588(VMSG_GotoMainMenu);
+	GobackKeyRcvd;
+	Play_wt588(VMSG_ReadMenu);
+}
+//function for IVRS Auto Start Settings Page
+uint8_t IVRS_AutoSettings(void)
+{
+	uint8_t IVRS_AutoUsrReq;
+	OS_Sleep(VMSG_Interval);
+	Play_wt588(VMSG_AutoStartWlcme);
+    int32_t fd;
+    int32_t ret;
+    bool FileWriteStat = true;
+	while(1)
+	{
+		if(AutoStartCheck())
+		{
+			OS_Sleep(VMSG_Interval);
+			Play_wt588(VMSG_AutoStartEn_Resp);
+			OS_Sleep(VMSG_Interval);
+			Play_wt588(VMSG_AutoStartDis_Req);
+		}
+		else
+		{
+			OS_Sleep(VMSG_Interval);
+			Play_wt588(VMSG_AutoStartDis_Resp);
+			OS_Sleep(VMSG_Interval);
+			Play_wt588(VMSG_AutoStartEn_Req);
+		}
+		IVRS_NavigationMenu();
+		IVRS_AutoUsrReq = IVRS_ReqWait(IVRS_TimMax);
+		switch(IVRS_AutoUsrReq)
+		{
+			case '1':		//if user request to enable auto Start create autostart.conf file with
+
+				fd = API_FS_Open(autofile, FS_O_RDWR | FS_O_CREAT, 0);	//"AutoStart" JSON Object value as true
+				if ( fd < 0)
+				{
+			        Trace(1,"Open file failed:%d",fd);
+			        FileWriteStat = false;
+				}
+				ret = API_FS_Write(fd, (uint8_t*)AutoEn_JSON, strlen(AutoEn_JSON));
+				API_FS_Close(fd);
+				if(ret<=0)
+					FileWriteStat = false;
+				if(FileWriteStat)
+					Play_wt588(VMSG_AutoStartEn_Resp);
+				else
+					Play_wt588(VMSG_AutoStartUpFail);
+				break;
+			case '2':
+				fd = API_FS_Open(autofile, FS_O_RDWR | FS_O_CREAT, 0);	//"AutoStart" JSON Object value as true
+				if ( fd < 0)
+				{
+			        Trace(1,"Open file failed:%d",fd);
+			        FileWriteStat = false;
+				}
+				ret = API_FS_Write(fd, (uint8_t*)AutoDis_JSON, strlen(AutoDis_JSON));
+				API_FS_Close(fd);
+				if(ret<=0)
+					FileWriteStat = false;
+				if(FileWriteStat)
+					Play_wt588(VMSG_AutoStartDis_Resp);
+				else
+					Play_wt588(VMSG_AutoStartUpFail);
+				break;
+			case '*':
+			case '#':
+				return IVRS_AutoUsrReq;
+				break;
+			default :
+				break;
+		}
+	}
+	return IVRS_AutoUsrReq;
+}
+
+//Function to read DTMF response from User
+//The function waits for user for specified time
+//if DTMF tone is received in specified time it will be returned
+//or else 0xff will be returned.
+//The dtmfTimout is timout in mSec
+uint8_t IVRS_ReqWait(uint16_t dtmfTimout)
+{
+	uint8_t IVRS_ReqNum = 0xff;
+	uint32_t dtmfTimouttemp = dtmfTimout/100;
+	uint32_t IVRS_Timout = 0;
+//	dtmfrcvd = 0xff;		//flush previous codes
+	while(1)
+	{
+		if(dtmfrcvd != 0xff)
+		{
+			IVRS_ReqNum = dtmfrcvd;
+			Trace(1,"DTMF Received = %d",dtmfrcvd);
+			break;
+		}
+		else
+		{
+			OS_Sleep(100);
+			Trace(1,"DTMF is not received");
+			if(IVRS_Timout++ > dtmfTimouttemp)
+				break;
+		}
+	}
+	dtmfrcvd = 0xff;	//flush the previous codes
+	if(!Call_Status)
+		IVRS_ReqNum = 42;		//To goto main menu and disable Voice chip
+	return IVRS_ReqNum;
 }

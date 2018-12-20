@@ -33,6 +33,7 @@ HANDLE clearRelaysHandle = NULL;
 HANDLE semClearRelay	= NULL;
 HANDLE systemStartHandle = NULL;
 HANDLE NetworkMonitorTaskHandle = NULL;
+HANDLE 	AutoStartTaskHandle = NULL;
 
 GPIO_LEVEL PhALevel,PhBLevel,PhCLevel,MotStatLevel;
 
@@ -93,7 +94,7 @@ void SysStart(void *pData)
 		OS_Sleep(10000);
 	OS_DeleteTask(systemStartHandle);
 }
-void ClearRelays(void *pvParameters)
+void ClearRelays_Task(void *pvParameters)
 {
 	semClearRelay = OS_CreateSemaphore(0);
 	while(1)
@@ -101,10 +102,11 @@ void ClearRelays(void *pvParameters)
 	GPIO_SetLevel(OnRelayCfg,GPIO_LEVEL_LOW);
 	GPIO_SetLevel(OffRelayCfg,GPIO_LEVEL_LOW);
 	OS_WaitForSemaphore(semClearRelay,OS_WAIT_FOREVER);
+//	OS_Free(semClearRelay);
 	OS_Sleep(2000);
 	}
 }
-void DiagTask(void *pvParameters)
+void Diag_Task(void *pvParameters)
 {
 	int LedPulCnt;
 	PM_PowerEnable(POWER_TYPE_VPAD,true);
@@ -125,7 +127,7 @@ void DiagTask(void *pvParameters)
 	}
 }
 //This task monitors Network if failed connect automatically
-void NetworkMonitorTask(void *pParameters)
+void NetworkMonitor_Task(void *pParameters)
 {
 	uint8_t NetAttachStatus,NetActiveStatus;
 	uint16_t MqttTimOutCntr=0,SystemErrCntr=0;
@@ -175,7 +177,9 @@ void NetworkMonitorTask(void *pParameters)
 		if(SystemErrCntr>10)
 		{
 			Trace(1,"System is restarting.... as there are several errors....");
-			PM_Restart();
+			if(!Call_Status)
+				PM_Restart();
+
 		}
 		OS_Sleep(NetworkRetryDelay*1000);
 		Trace(1,"Network Monitor Task is active....");
@@ -221,7 +225,7 @@ void HardwareMainInit(void)
 	PwrStatCnt = 0;
 }
 
-void PwrStatRead(void *pvParameters)
+void PwrStatRead_Task(void *pvParameters)
 {
 	GPIO_EnablePower(PhAPin, true);
 	while(1)
@@ -254,6 +258,7 @@ void PwrStatRead(void *pvParameters)
 			{
 				if((MStatusP1 == true) || (MStatusP2 == true))
 				{
+					MotorOff();
 				//	gpio_write(StopRelay,1);
 				//	xTaskNotifyGive(xHandleClrRlys);
 				}
@@ -266,9 +271,10 @@ void PwrStatRead(void *pvParameters)
 void SysMainStart(void)
 {
 	semMqttStart = OS_CreateSemaphore(0);
-	mqttTaskHandle = OS_CreateTask(MQTTTask,NULL,NULL,8192,5,0,0,"This Task Handles MQTT events");
-	NetworkMonitorTaskHandle = OS_CreateTask(NetworkMonitorTask,NULL,NULL,512,12,0,0,"This Task checks Network is attached or Not");
+	mqttTaskHandle = OS_CreateTask(MQTT_Task,NULL,NULL,8192,MQTT_Task_prio,0,0,"This Task Handles MQTT events");
+	NetworkMonitorTaskHandle = OS_CreateTask(NetworkMonitor_Task,NULL,NULL,512,NetworkMonitor_Task_prio,0,0,"This Task checks Network is attached or Not");
 //	xTaskCreate(&MqttTask,"MQTT Client Start", 2048,NULL,2,NULL);
+	AutoStartTaskHandle = OS_CreateTask(AutoStart_Task,NULL,NULL,1024,AutoStart_Task_prio,0,0,"This Task operates the AutoStart");
 }
 
 void MotorOn(void)
@@ -281,4 +287,67 @@ void MotorOff(void)
 {
 	GPIO_SetLevel(OffRelayCfg,GPIO_LEVEL_HIGH);
 	OS_ReleaseSemaphore(semClearRelay);
+}
+
+void AutoStart_Task(void *pvParameters)
+{
+
+	uint32_t randTim;
+	while(1)
+	{
+		OS_Sleep(300000);	//Check for every 5 Minutes.
+		Trace(1,"Auto Start task is running");
+		if(!Call_Status)
+		{
+			if(AutoStartCheck())
+			{
+				if((PhA == true)&&(PhB == true)&&(PhC==true)&&(MStatus==false))
+				{
+					randTim = rand();
+					randTim *= 10;
+					OS_Sleep(randTim);
+					if((PhA == true)&&(PhB == true)&&(PhC==true)&&(MStatus==false))
+						MotorOn();
+				}
+			}
+		}
+	}
+}
+
+bool AutoStartCheck(void)
+{
+	bool autoen = false;
+	int32_t fd;
+	int32_t ret;
+	uint8_t autoconf[200];
+	jsmn_parser autojparse;
+	jsmntok_t autojtokens[10]; /* We expect no more than 128 tokens */
+	char autojsonObjVal[25];
+	int r;
+
+	fd = API_FS_Open(autofile, FS_O_RDONLY, 0);
+	if(fd < 0)	//if file open fails
+	{
+		return autoen;
+		Trace(1,"Error opening AutoStart conf file as read only");
+	}
+	ret = API_FS_Read(fd,autoconf,200);
+	autoconf[ret] = 0;	//to ensure end of the string to zero
+	Trace(1,"AutoStart conf file contents = %s",autoconf);
+
+	jsmn_init(&autojparse);	//initialize the JSON Object
+	r = jsmn_parse(&autojparse, autoconf, ret,autojtokens,sizeof(autojtokens)/sizeof(autojtokens[0]));
+	if( !((r<1) || autojtokens[0].type != JSMN_OBJECT))
+	{
+		if(jsonget(autoconf,autojtokens,"AutoStart",autojsonObjVal,r)!=-1)
+		{
+			if(strcmp(autojsonObjVal,"TRUE")==0)
+			{
+				autoen = true;
+			}
+		}
+	}
+	API_FS_Close(fd);
+
+	return autoen;
 }

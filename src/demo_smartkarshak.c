@@ -103,7 +103,7 @@ void GSMfunction(API_Event_t *systemEvent)
 				systemEvent->param1,systemEvent->param2,systemEvent->pParam1,systemEvent->pParam2);
 	//	dtmfEvent->DTMFTone = systemEvent->param1;
 	//	OS_SendEvent(IVRS_Task_Handle,dtmfEvent,OS_TIME_OUT_WAIT_FOREVER,OS_EVENT_PRI_NORMAL);
-		IVRS_ReqNum = systemEvent->param1;
+		dtmfrcvd = systemEvent->param1;
 		break;
 	default:
 		break;
@@ -122,27 +122,30 @@ void SystemTasks(void *pData)
 			OS_Free(SystemEvent->pParam2);
 			OS_Free(SystemEvent);
 		}
-		OS_Sleep(50);
+		//OS_Sleep(50);
 	}
 }
 
 void smartkarshak_Main()
 {
 	SystemErrNo = 10;
-	diagLedTaskHandle = OS_CreateTask(DiagTask,NULL,NULL,512,3,0,0,
+	Call_Status = false;
+	LocalLanguage2UnicodeBigEndian(AutoStartFile,strlen(AutoStartFile),CHARSET_UTF_8,(uint8_t **)&autofile,&autofilelen);
+	systemTasks = OS_CreateTask(SystemTasks,NULL,NULL,4096,0,0,0,"This is the Main System Interface Task");
+	diagLedTaskHandle = OS_CreateTask(Diag_Task,NULL,NULL,512,Diag_Task_prio,0,0,
 						"This task shows the system status on Diagnostic Led");
 //	mainTaskHandle = OS_CreateTask(MainTask,NULL,NULL,2048,1,0,0,"This is Main Task");
-	systemTasks = OS_CreateTask(SystemTasks,NULL,NULL,2048,0,0,0,"This is the Main System Interface Task");
+
 	OS_SetUserMainHandle(&systemTasks);
 	HardwareMainInit();
 	OS_Sleep(100);
-	pwrMonitorHandle = OS_CreateTask(PwrStatRead,NULL,NULL,2048,2,0,0,"This Task monitors Power");
-	clearRelaysHandle = OS_CreateTask(ClearRelays,NULL,NULL,256,10,0,0,"This Task Clears Relay");
+	pwrMonitorHandle = OS_CreateTask(PwrStatRead_Task,NULL,NULL,1024,PwrStatRead_Task_prio,0,0,"This Task monitors Power");
+	clearRelaysHandle = OS_CreateTask(ClearRelays_Task,NULL,NULL,256,ClearRelays_Task_prio,0,0,"This Task Clears Relay");
 //	SysStart();
-	systemStartHandle = OS_CreateTask(SysStart,NULL,NULL,4096,6,0,0,"This tasks starts Hardware");
+	systemStartHandle = OS_CreateTask(SysStart,NULL,NULL,2048,6,0,0,"This tasks starts Hardware");
 //	DTMF_Task_Handle = OS_CreateTask(DTMF_Task,NULL,NULL,512,9,0,0,"This tasks handles DTMF codes");
-	SMS_Task_Handle =  OS_CreateTask(SMS_Task,NULL,NULL,4096,45,0,0,"This task handles SMS events");
-	IVRS_Task_Handle = OS_CreateTask(IVRS_Task,NULL,NULL,4096,11,0,0,"This task Handles IVRS");
+	SMS_Task_Handle =  OS_CreateTask(SMS_Task,NULL,NULL,2048,SMS_Task_prio,0,0,"This task handles SMS events");
+	IVRS_Task_Handle = OS_CreateTask(IVRS_Task,NULL,NULL,1024,IVRS_Task_prio,0,0,"This task Handles IVRS");
 }
 
 void SMS_Task(void* pData)
@@ -211,7 +214,7 @@ void SMS_Task(void* pData)
 		SMS_DeleteMessage(1,SMS_STATUS_ALL,SIM0);
 
 		}
-		OS_Sleep(250);
+	//	OS_Sleep(250);
 	}
 }
 

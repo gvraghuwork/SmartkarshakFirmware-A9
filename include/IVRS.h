@@ -34,7 +34,7 @@
 #define VMSG_AutoStartEn_Req	23				//023	-	To Enable Auto Start, Press 1
 #define	VMSG_AutoStartDis_Req	24				//024	-	To Disable Auto Start, Press 2
 #define VMSG_AutoStartConf		25				//025	-	Press 1, to confirm Auto Start Enable
-												//026	-
+#define VMSG_AutoStartUpFail	26				//026	-	AutoStart Update is failed
 												//027	-
 												//028	-
 												//029	-
@@ -111,6 +111,17 @@
 												//100	-
 
 
-void Play_wt588(uint8_t );
+#define VMSG_Interval			500
 
+#define AutoEn_JSON			"{ \"AutoStart\" : \"TRUE\"  }"
+#define AutoDis_JSON		"{ \"AutoStart\" : \"FALSE\" }"
+
+#define 	GobackKeyRcvd	if(dtmfrcvd!=0xff) return; OS_Sleep(VMSG_Interval);
+
+void Play_wt588(uint8_t );
+void IVRS_Settings(void);
+void IVRS_SettingsMenu(void);
+uint8_t IVRS_AutoSettings(void);
+void IVRS_NavigationMenu(void);
+uint8_t IVRS_ReqWait(uint16_t );
 #endif /* IVRS_H_ */
