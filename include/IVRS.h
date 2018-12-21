@@ -46,8 +46,8 @@
 #define VMSG_RegNewNum_Req		35				//035	-	Press 3, to Register a New Number
 #define VMSG_UnRegNum_Req		36				//036	-	Press 4, to Delete Number
 #define VMSG_ReadRegNumbers_Req	37				//037	-	Press 5, to Read the Numbers Present
-#define VMSG_RegNoNums_Resp		38				//038	-	No Numbers Registered, Please Enter atleast one Phone Number to enable security
-												//039	-
+#define VMSG_RegNoNums_Resp		38				//038	-	No Numbers Registered, Please Register atleast one Phone Number to enable security
+#define VMSG_SecUpFail			39				//039	-	Security Updation Failed
 #define VMSG_GotoPrevMenu		40				//040	-	To goto Previous Menu, Press Hash
 #define VMSG_GotoMainMenu		41				//041	-	To goto main menu, press star
 #define VMSG_ReadMenu			42				//042	-	To Read the Menu Again, Press 9
@@ -73,8 +73,8 @@
 #define VMSG_RegNewNum_Confrm	62				//062	-	To confirm, Press 1
 #define VMSG_RegNewNum_New_Req	63				//063	-	To Enter a new Number, Press 2
 #define VMSG_RegNewNum_Suc		64				//064	-	Your Number is successfully Registered
-												//065	-
-												//066	-
+#define VMSG_RegNewNum_Fail		65				//065	-	Fail to register number
+#define VMSG_NumOfReg			66				//066	-	Numbers were Registered
 												//067	-
 												//068	-
 												//069	-
@@ -88,11 +88,11 @@
 												//077	-
 												//078	-
 												//079	-
-#define VMSG_UnRegNum_resp		80				//080	-	Press the Number 0 to 9 to delete
+#define VMSG_UnRegNum_resp		80				//080	-	Press the Number to Unregister followed by Hash
 #define VMSG_UnRegNum_Confrm	81				//081	-	To Confirm Deletion, press 1
-#define VMSG_UnRegNum_Fail		82				//082	-	No Number is present to delete at Location
-#define VMSG_UnRegNum_Suc		83				//083	-	Successfully Deleted
-												//084	-
+#define VMSG_UnRegNum_NoNum		82				//082	-	Number is not present to Unregister
+#define VMSG_UnRegNum_Suc		83				//083	-	Successfully Unregistered
+#define VMSG_UnRegNum_Fail		84				//084	-	Failed to Unregister the Number
 												//085	-
 												//086	-
 												//087	-
@@ -112,6 +112,7 @@
 
 
 #define VMSG_Interval			500
+#define IVRS_TimMax				15000
 
 #define AutoEn_JSON			"{ \"AutoStart\" : \"TRUE\"  }"
 #define AutoDis_JSON		"{ \"AutoStart\" : \"FALSE\" }"
@@ -124,4 +125,9 @@ void IVRS_SettingsMenu(void);
 uint8_t IVRS_AutoSettings(void);
 void IVRS_NavigationMenu(void);
 uint8_t IVRS_ReqWait(uint16_t );
+uint8_t IVRS_SecuritySettings(void);
+void IVRS_SecuritySettingsMenu(void);
+void IVRS_NumReg(void);
+uint8_t IVRS_NumUnReg(void);
+
 #endif /* IVRS_H_ */

@@ -6,7 +6,6 @@
  */
 #include "SystemConf.h"
 
-#define IVRS_TimMax		15000
 GPIO_config_t wt588_Reset,wt588_MOSI,wt588_SCK,wt588_CS,wt588_Busy;
 GPIO_LEVEL wt588_Busy_Level;
 volatile bool Call_Status;
@@ -141,6 +140,7 @@ void Play_wt588(uint8_t PlayNum)
 void IVRS_Settings()
 {
 	uint8_t IVRS_SubMenuResp;
+	Play_wt588(VMSG_SettingsWlcme);
 	while(1)
 	{
 		IVRS_SettingsMenu();
@@ -152,6 +152,9 @@ void IVRS_Settings()
 					return;
 				break;
 			case '2':
+				IVRS_SubMenuResp = IVRS_SecuritySettings();
+				if((IVRS_SubMenuResp == 42) || (IVRS_SubMenuResp == 35))  //* = 42 or # = 35
+					return;
 				break;
 			case '3':
 				break;
@@ -163,14 +166,15 @@ void IVRS_Settings()
 				break;
 			case '9':
 				break;
+			default:
+				return;
+				break;
 		}
 	}
 }
 //function to read all Menu options in Settings page
 void IVRS_SettingsMenu()
 {
-	GobackKeyRcvd;
-	Play_wt588(VMSG_SettingsWlcme);
 	GobackKeyRcvd;
 	Play_wt588(VMSG_AutoStartMenu);
 	GobackKeyRcvd;
@@ -193,7 +197,7 @@ void IVRS_NavigationMenu(void)
 //function for IVRS Auto Start Settings Page
 uint8_t IVRS_AutoSettings(void)
 {
-	uint8_t IVRS_AutoUsrReq;
+	static uint8_t IVRS_AutoUsrReq;
 	OS_Sleep(VMSG_Interval);
 	Play_wt588(VMSG_AutoStartWlcme);
     int32_t fd;
@@ -256,13 +260,118 @@ uint8_t IVRS_AutoSettings(void)
 			case '#':
 				return IVRS_AutoUsrReq;
 				break;
+			case '9':
+				break;
 			default :
+				return;
 				break;
 		}
+		if(IVRS_AutoUsrReq == 0xff)
+			return IVRS_AutoUsrReq;
 	}
 	return IVRS_AutoUsrReq;
 }
 
+uint8_t IVRS_SecuritySettings(void)
+{
+	static uint8_t IVRS_SecUsrReq;
+	OS_Sleep(VMSG_Interval);
+	Play_wt588(VMSG_SecurityWlcme);
+    int32_t fd;
+    int32_t ret;
+    bool FileWriteStat = true;
+    uint8_t SubMenuResp;
+    while(1)
+    {
+    	if(SecurityEnCheck())
+    	{
+    		Play_wt588(VMSG_SecurityEn_Resp);
+    		OS_Sleep(VMSG_Interval);
+    		Play_wt588(VMSG_SecurityDis_Req);
+    	}
+    	else
+    	{
+    		Play_wt588(VMSG_SecurityDis_Resp);
+    		OS_Sleep(VMSG_Interval);
+    		Play_wt588(VMSG_SecurityEn_Req);
+    	}
+    	OS_Sleep(VMSG_Interval);
+    	IVRS_SecuritySettingsMenu();
+    	IVRS_SecUsrReq = IVRS_ReqWait(IVRS_TimMax);
+    	switch(IVRS_SecUsrReq)
+    	{
+    		case '1':
+    			if(RegNumCheck()>0)
+    			{
+    				fd = API_FS_Open(securityfile, FS_O_RDWR | FS_O_CREAT, 0);	//"Security" JSON Object value as true
+    				if ( fd < 0)
+    				{
+    					Trace(1,"Open file failed:%d",fd);
+    					FileWriteStat = false;
+    				}
+    				ret = API_FS_Write(fd, (uint8_t*)SecurityEn_JSON, strlen(SecurityEn_JSON));
+    				API_FS_Close(fd);
+    				if(ret<=0)
+    					FileWriteStat = false;
+    				if(FileWriteStat)
+    					Play_wt588(VMSG_SecurityEn_Resp);
+    				else
+    					Play_wt588(VMSG_SecUpFail);
+    			}
+    			else
+    				Play_wt588(VMSG_RegNoNums_Resp);
+				break;
+    		case '2':
+				fd = API_FS_Open(securityfile, FS_O_RDWR | FS_O_CREAT, 0);	//"Security" JSON Object value as true
+				if ( fd < 0)
+				{
+					Trace(1,"Open file failed:%d",fd);
+					FileWriteStat = false;
+				}
+				ret = API_FS_Write(fd, (uint8_t*)SecurityDis_JSON, strlen(SecurityDis_JSON));
+				API_FS_Close(fd);
+				if(ret<=0)
+					FileWriteStat = false;
+				if(FileWriteStat)
+					Play_wt588(VMSG_SecurityDis_Resp);
+				else
+					Play_wt588(VMSG_SecUpFail);
+    			break;
+    		case '3':
+    			RegNewNum();
+    			break;
+    		case '4':
+    			UnRegNum();
+    			break;
+    		case '5':
+    			SubMenuResp = ReadNum();
+    			if(SubMenuResp != 42)//* = 42
+    				break;
+    		case '*':
+    		case '#':
+    			return IVRS_SecUsrReq;
+    			break;
+    		case '9':
+    			break;
+    		default:
+    			return;
+    			break;
+    	}
+    	if(IVRS_SecUsrReq == 0xff)
+    		return IVRS_SecUsrReq;
+    }
+	return IVRS_SecUsrReq;
+}
+void IVRS_SecuritySettingsMenu(void)
+{
+	GobackKeyRcvd;
+	Play_wt588(VMSG_RegNewNum_Req);
+	GobackKeyRcvd;
+	Play_wt588(VMSG_UnRegNum_Req);
+	GobackKeyRcvd;
+	Play_wt588(VMSG_ReadRegNumbers_Req);
+	IVRS_NavigationMenu();
+}
 //Function to read DTMF response from User
 //The function waits for user for specified time
 //if DTMF tone is received in specified time it will be returned

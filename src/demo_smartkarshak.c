@@ -89,7 +89,7 @@ void GSMfunction(API_Event_t *systemEvent)
 	case API_EVENT_ID_CALL_INCOMING:
         Trace(1,"Receive a call, number:%s, number type:%d",systemEvent->pParam1,systemEvent->param1);
         OS_Sleep(5000);
-        if(!CALL_Answer())
+        if(!Answer_Call(systemEvent))
 			Trace(1,"answer fail");
 		break;
 	case API_EVENT_ID_CALL_ANSWER:
@@ -131,6 +131,9 @@ void smartkarshak_Main()
 	SystemErrNo = 10;
 	Call_Status = false;
 	LocalLanguage2UnicodeBigEndian(AutoStartFile,strlen(AutoStartFile),CHARSET_UTF_8,(uint8_t **)&autofile,&autofilelen);
+	LocalLanguage2UnicodeBigEndian(SecurityFile,strlen(SecurityFile),CHARSET_UTF_8,(uint8_t **)&securityfile,&securityfilelen);
+	LocalLanguage2UnicodeBigEndian(RegNumbersFile,strlen(RegNumbersFile),CHARSET_UTF_8,(uint8_t **)&regnumfile,&regnumfilelen);
+	LocalLanguage2UnicodeBigEndian(AlertsFile,strlen(AlertsFile),CHARSET_UTF_8,(uint8_t **)&alertsfile,&alertsfilelen);
 	systemTasks = OS_CreateTask(SystemTasks,NULL,NULL,4096,0,0,0,"This is the Main System Interface Task");
 	diagLedTaskHandle = OS_CreateTask(Diag_Task,NULL,NULL,512,Diag_Task_prio,0,0,
 						"This task shows the system status on Diagnostic Led");
@@ -174,44 +177,46 @@ void SMS_Task(void* pData)
 	{
 		if(OS_WaitEvent(SMS_Task_Handle,(void **)&SMSevent,OS_TIME_OUT_WAIT_FOREVER))
 		{
-			if(
-				(strcmp(SMSevent->pParam2,"START")==0)
-				||(strcmp(SMSevent->pParam2,"STOP")==0)
-				)
+			if(SecurityCheck(SMSevent))
 			{
-				if(strcmp(SMSevent->pParam2,"START")==0)
-					MotorOn();
-				if(strcmp(SMSevent->pParam2,"STOP")==0)
-					MotorOff();
-				if((PhA == true) && (PhB == true) && (PhC == true))
-					strcpy(Smsdata,"Power Ok\n");
-				else
-					strcpy(Smsdata,"Power Fail\n");
-				if(MStatus == true)
-					strcat(Smsdata,"Motor Running");
-				else
-					strcat(Smsdata,"Motor Not Running");
-				SMS_SetFormat(SMS_FORMAT_TEXT,0);
-				substring(SMSevent->pParam1,SMSNum,5,10);
-				Trace(1,"Received message from Phone number %s, length = %d",SMSNum,strlen(SMSNum));
-				Trace(1,"Sending Message data %s, length = %d",Smsdata, strlen(Smsdata));
-				SMS_LocalLanguage2Unicode(Smsdata,strlen(Smsdata),SMS_ENCODE_TYPE_UNICODE,&unicode,&unicodeLen);
-				if(SMS_SendMessage(SMSNum,unicode,unicodeLen,SIM0))
+				if((strcmp(SMSevent->pParam2,"START")==0)
+					||(strcmp(SMSevent->pParam2,"STOP")==0)
+					)
+				{
+					if(strcmp(SMSevent->pParam2,"START")==0)
+						MotorOn();
+					if(strcmp(SMSevent->pParam2,"STOP")==0)
+						MotorOff();
+					if((PhA == true) && (PhB == true) && (PhC == true))
+						strcpy(Smsdata,"Power Ok\n");
+					else
+						strcpy(Smsdata,"Power Fail\n");
+					if(MStatus == true)
+						strcat(Smsdata,"Motor Running");
+					else
+						strcat(Smsdata,"Motor Not Running");
+					SMS_SetFormat(SMS_FORMAT_TEXT,0);
+					substring(SMSevent->pParam1,SMSNum,5,10);
+					Trace(1,"Received message from Phone number %s, length = %d",SMSNum,strlen(SMSNum));
+					Trace(1,"Sending Message data %s, length = %d",Smsdata, strlen(Smsdata));
+					SMS_LocalLanguage2Unicode(Smsdata,strlen(Smsdata),SMS_ENCODE_TYPE_UNICODE,&unicode,&unicodeLen);
+					if(SMS_SendMessage(SMSNum,unicode,unicodeLen,SIM0))
 					Trace(1,"Send message success");
 				else
 					Trace(1,"Message sent fail");
-				//	    Trace(1,"Received message from Phone number %s",SMSNum);
-				Trace(1,"Received Msg Header = %s",SMSevent->pParam1);
-				Trace(1,"Received Msg data = %s",SMSevent->pParam2);
-				OS_Free(unicode);
+					//	    Trace(1,"Received message from Phone number %s",SMSNum);
+					Trace(1,"Received Msg Header = %s",SMSevent->pParam1);
+					Trace(1,"Received Msg data = %s",SMSevent->pParam2);
+					OS_Free(unicode);
+				}
 			}
-		OS_Free(SMSevent->pParam1);
-		OS_Free(SMSevent->pParam2);
-		OS_Free(SMSevent);
-		SMS_GetStorageInfo(&storageInfo,SMS_STORAGE_SIM_CARD);
-		        Trace(1,"sms storage sim card info, used:%d,total:%d",storageInfo.used,storageInfo.total);
+			OS_Free(SMSevent->pParam1);
+			OS_Free(SMSevent->pParam2);
+			OS_Free(SMSevent);
+			SMS_GetStorageInfo(&storageInfo,SMS_STORAGE_SIM_CARD);
+		    Trace(1,"sms storage sim card info, used:%d,total:%d",storageInfo.used,storageInfo.total);
 				//for(int smsind = 0;smsind<10;smsind++)
-		SMS_DeleteMessage(1,SMS_STATUS_ALL,SIM0);
+		    SMS_DeleteMessage(1,SMS_STATUS_ALL,SIM0);
 
 		}
 	//	OS_Sleep(250);

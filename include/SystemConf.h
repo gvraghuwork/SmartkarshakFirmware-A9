@@ -38,12 +38,22 @@
 
 #include "ReqProc.h"
 #include "IVRS.h"
+#include "call.h"
+#include "alerts.h"
+
 
 #define ApnName				"airtelgprs.com"
 #define NetworkRetryDelay	60				//in Seconds Seconds
 #define DataStartAddr  	0x88250000UL
 #define SYSTEM_ERR_CNTR_MAX 10;
 #define DiagBlinkTime 10000
+
+#define SmartKarshakNum1	"9346394061"
+#define SmartKarshakNum2	"6300229336"
+#define SmartKarshakNum3	"8008208822"
+#define SmartKarshakNumInt1	"919346394061"
+#define SmartKarshakNumInt2	"916300229336"
+#define SmartKarshakNumInt3	"918008208822"
 
 #define		MQTT_PORT		1883
 #define 	FilBufSize		1024
@@ -64,9 +74,20 @@
 
 #define		STRCAT(buf,name,val,coma)	strcat(buf," \"");strcat(buf,name);strcat(buf,"\" : \"");strcat(buf,val);strcat(send_buf,"\" "coma)
 
-#define AutoStartFile	"/AutoStart.conf"
+#define AutoStartFile		"/AutoStart.cfg"
+#define SecurityFile		"/Security.cfg"
+#define RegNumbersFile		"/RegNumbers.cfg"
+#define AlertsFile			"/Alerts.cfg"
+
 extern uint8_t autofile[50];	//declared in IVRS.c
 extern uint32_t autofilelen;	//declared in IVRS.c
+extern uint8_t securityfile[50];	//declared in CALL.c
+extern uint32_t securityfilelen;	//declared in CALL.c
+extern uint8_t regnumfile[50];			//declared in CALL.c
+extern uint32_t regnumfilelen;		//declared in CALL.c
+extern uint8_t alertsfile[50];			//declared in alerts.c
+extern uint32_t alertsfilelen;		//declared in alerts.c
+
 typedef struct{
 	uint8_t DTMFTone;
 }DTMF_Event_t;
@@ -101,7 +122,7 @@ extern HANDLE 	AutoStartTaskHandle;		//declared in StartDiag.c
 extern HANDLE 	IVRS_Task_Handle;		//declared in IVRS.c
 
 extern DTMF_Event_t* dtmfEvent;			//declared in IVRS.c
-extern volatile uint8_t dtmfrcvd;		//declared in IVRS.c as OS_WaitEvent does not have timout so global variable is used.
+extern volatile uint8_t dtmfrcvd;		//declared in IVRS.c as OS_WaitEvent does not have timeout so global variable is used.
 
 extern volatile bool Call_Status;				//declared in IVRS.c
 
@@ -125,6 +146,14 @@ void MotorOff(void);					//defined in StartDiag.c
 void dtmfPlayTone(uint8_t , bool ,uint32_t ); //defined in utilities.c
 void substring(char *, char *, int , int );
 bool AutoStartCheck(void);				//defined in StartDiag.c
+uint8_t AlertsCheck(void);				//defined in alerts.c
+bool SecurityEnCheck(void);				//defined in call.c
+bool SecurityCheck(API_Event_t *);				//defined in call.c
+int8_t RegNumCheck(void);				//defined in call.c
+void RegNewNum(void);					//defined in call.c
+void UnRegNum(void);					//defined in call.c
+uint8_t ReadNum(void);						//defined in call.c
+bool Answer_Call(API_Event_t *);					//defined in call.c
 
 //Tasks
 void AutoStart_Task(void *);			//defined in StartDiag.c
