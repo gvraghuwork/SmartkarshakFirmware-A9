@@ -10,6 +10,7 @@
 static HANDLE systemTasks = NULL;
 //static HANDLE DTMF_Task_Handle = NULL;
 static HANDLE SMS_Task_Handle = NULL;
+static HANDLE WatchDogKick_Handle = NULL;
 
 void GSMfunction(API_Event_t *systemEvent)
 {
@@ -122,18 +123,32 @@ void SystemTasks(void *pData)
 			OS_Free(SystemEvent->pParam2);
 			OS_Free(SystemEvent);
 		}
-		//OS_Sleep(50);
+		OS_Sleep(50);
 	}
 }
-
+void WatchDogKick(void *pvParameters)
+{
+	hwp_timer->WDTimer_LoadVal = 10000;
+	hwp_timer->WDTimer_Ctrl = (TIMER_START);
+	while(1)
+	{
+		OS_Sleep(5000);
+		hwp_timer->WDTimer_Ctrl = TIMER_RELOAD;
+	}
+}
 void smartkarshak_Main()
 {
 	SystemErrNo = 10;
 	Call_Status = false;
+
+	WatchDogKick_Handle = OS_CreateTask(WatchDogKick,NULL,NULL,128,0,0,0,"This is Watch Dog Task");
+
 	LocalLanguage2UnicodeBigEndian(AutoStartFile,strlen(AutoStartFile),CHARSET_UTF_8,(uint8_t **)&autofile,&autofilelen);
 	LocalLanguage2UnicodeBigEndian(SecurityFile,strlen(SecurityFile),CHARSET_UTF_8,(uint8_t **)&securityfile,&securityfilelen);
 	LocalLanguage2UnicodeBigEndian(RegNumbersFile,strlen(RegNumbersFile),CHARSET_UTF_8,(uint8_t **)&regnumfile,&regnumfilelen);
 	LocalLanguage2UnicodeBigEndian(AlertsFile,strlen(AlertsFile),CHARSET_UTF_8,(uint8_t **)&alertsfile,&alertsfilelen);
+	ReadCfg();	//Update User configuration global variables.
+
 	systemTasks = OS_CreateTask(SystemTasks,NULL,NULL,4096,0,0,0,"This is the Main System Interface Task");
 	diagLedTaskHandle = OS_CreateTask(Diag_Task,NULL,NULL,512,Diag_Task_prio,0,0,
 						"This task shows the system status on Diagnostic Led");
@@ -219,7 +234,7 @@ void SMS_Task(void* pData)
 		    SMS_DeleteMessage(1,SMS_STATUS_ALL,SIM0);
 
 		}
-	//	OS_Sleep(250);
+		OS_Sleep(250);
 	}
 }
 

@@ -14,6 +14,7 @@ HANDLE 	IVRS_Task_Handle;
 volatile uint8_t dtmfrcvd;
 uint8_t autofile[50];
 uint32_t autofilelen;
+bool AutoEn;
 void IVRS_Task(void* pData)
 {
 //	DTMF_Event_t* IVRS_Request = NULL;  //as OS_WaitEvent does not have timout used a global variable
@@ -239,6 +240,7 @@ uint8_t IVRS_AutoSettings(void)
 					Play_wt588(VMSG_AutoStartEn_Resp);
 				else
 					Play_wt588(VMSG_AutoStartUpFail);
+				ReadCfg();	//Update configuration global variables.
 				break;
 			case '2':
 				fd = API_FS_Open(autofile, FS_O_RDWR | FS_O_CREAT, 0);	//"AutoStart" JSON Object value as true
@@ -255,6 +257,7 @@ uint8_t IVRS_AutoSettings(void)
 					Play_wt588(VMSG_AutoStartDis_Resp);
 				else
 					Play_wt588(VMSG_AutoStartUpFail);
+				ReadCfg();	//Update configuration global variables.
 				break;
 			case '*':
 			case '#':
@@ -263,7 +266,7 @@ uint8_t IVRS_AutoSettings(void)
 			case '9':
 				break;
 			default :
-				return;
+				return 0xff;
 				break;
 		}
 		if(IVRS_AutoUsrReq == 0xff)
@@ -320,6 +323,7 @@ uint8_t IVRS_SecuritySettings(void)
     			}
     			else
     				Play_wt588(VMSG_RegNoNums_Resp);
+    			ReadCfg();		//update configuration in global variables
 				break;
     		case '2':
 				fd = API_FS_Open(securityfile, FS_O_RDWR | FS_O_CREAT, 0);	//"Security" JSON Object value as true
@@ -336,6 +340,8 @@ uint8_t IVRS_SecuritySettings(void)
 					Play_wt588(VMSG_SecurityDis_Resp);
 				else
 					Play_wt588(VMSG_SecUpFail);
+
+				ReadCfg();
     			break;
     		case '3':
     			RegNewNum();
@@ -354,7 +360,7 @@ uint8_t IVRS_SecuritySettings(void)
     		case '9':
     			break;
     		default:
-    			return;
+    			return 0xff;
     			break;
     	}
     	if(IVRS_SecUsrReq == 0xff)
@@ -403,4 +409,90 @@ uint8_t IVRS_ReqWait(uint16_t dtmfTimout)
 	if(!Call_Status)
 		IVRS_ReqNum = 42;		//To goto main menu and disable Voice chip
 	return IVRS_ReqNum;
+}
+
+void ReadCfg(void)
+{
+	int32_t fd;
+	int32_t ret;
+	uint8_t FilBuf[200];
+	jsmn_parser Cfgjparse;
+	jsmntok_t Cfgjtokens[10]; /* We expect no more than 128 tokens */
+	char CfgjsonObjVal[25];
+	int r;
+	uint8_t cnttemp;
+	bool NumPresent = false;
+	////////////////////// Auto Enable Check and update global variable//////////////////
+	AutoEn = false;
+	fd = API_FS_Open(autofile, FS_O_RDONLY, 0);
+	if(fd < 0)	//if file open fails
+	{
+		AutoEn = false;
+		Trace(1,"Error opening AutoStart conf file as read only");
+	}
+	ret = API_FS_Read(fd,FilBuf,200);
+	FilBuf[ret] = 0;	//to ensure end of the string to zero
+	Trace(1,"AutoStart conf file contents = %s",FilBuf);
+
+	jsmn_init(&Cfgjparse);	//initialize the JSON Object
+	r = jsmn_parse(&Cfgjparse, FilBuf, ret,Cfgjtokens,sizeof(Cfgjtokens)/sizeof(Cfgjtokens[0]));
+	if( !((r<1) || Cfgjtokens[0].type != JSMN_OBJECT))
+	{
+		if(jsonget(FilBuf,Cfgjtokens,"AutoStart",CfgjsonObjVal,r)!=-1)
+		{
+			if(strcmp(CfgjsonObjVal,"TRUE")==0)
+			{
+				AutoEn = true;
+			}
+		}
+	}
+	API_FS_Close(fd);
+
+	/////////////////End of Auto Enable Read////////////////////////////////////////////
+
+	///////////////////// Security Enable Check and update the global variable//////////////
+	SecEn = true;
+	fd = API_FS_Open(securityfile, FS_O_RDONLY, 0);
+		if(fd < 0)	//if file open fails
+		{
+			SecEn = false;
+			Trace(1,"Error opening Security Enable conf file as read only");
+		}
+		ret = API_FS_Read(fd,FilBuf,200);
+		FilBuf[ret] = 0;	//to ensure end of the string to zero
+		Trace(1,"Security Enable conf file contents = %s",FilBuf);
+
+		jsmn_init(&Cfgjparse);	//initialize the JSON Object
+		r = jsmn_parse(&Cfgjparse, FilBuf, ret,Cfgjtokens,sizeof(Cfgjtokens)/sizeof(Cfgjtokens[0]));
+		if( !((r<1) || Cfgjtokens[0].type != JSMN_OBJECT))
+		{
+			if(jsonget(FilBuf,Cfgjtokens,"Security",CfgjsonObjVal,r)!=-1)
+			{
+				if(strcmp(CfgjsonObjVal,"TRUE")==0)
+				{
+					SecEn = true;
+				}
+			}
+		}
+		API_FS_Close(fd);
+	///////////////// End of Security Enable check//////////////////////////////////////////
+
+	///////////////  Read Registered Numbers	///////////////////////////////////////////
+		for(cnttemp=0;cnttemp<10;cnttemp++)
+			strcpy(RegNumbers[cnttemp],"");	//clear garbage in the Reg Number variables
+		fd = API_FS_Open(regnumfile, FS_O_RDONLY, 0);	//"Security" JSON Object value as true
+		if ( fd < 0)
+		{
+			Trace(1,"Open file failed:%d",fd);
+		}
+		ret = API_FS_Read(fd,(uint8_t *)RegNumbers,200);
+		API_FS_Close(fd);
+		for(cnttemp=0;cnttemp<10;cnttemp++)
+		{
+			if(!(strcmp(RegNumbers[cnttemp],"")==0))
+				NumPresent = true;
+		}
+	/////////////////  End of Read Registered Numbers	////////////////////////////////////
+		if(!NumPresent)		//if no registered numbers present security will be disabled.
+			SecEn = false;
 }

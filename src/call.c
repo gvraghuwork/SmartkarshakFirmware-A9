@@ -14,14 +14,18 @@ uint8_t regnumfile[50];			//declared in CALL.c
 uint32_t regnumfilelen;		//declared in CALL.c
 uint8_t alertsfile[50];			//declared in alerts.c
 uint32_t alertsfilelen;
+bool SecEn;
+uint8_t RegNumbers[10][20];
+
 bool SecurityEnCheck(void)
 {
+	/*
 	bool SecEn = false;
 	int32_t fd;
 	int32_t ret;
 	uint8_t Secconf[200];
 	jsmn_parser Secjparse;
-	jsmntok_t Secjtokens[10]; /* We expect no more than 128 tokens */
+	jsmntok_t Secjtokens[10]; // We expect no more than 128 tokens
 	char SecjsonObjVal[25];
 	int r;
 
@@ -48,7 +52,7 @@ bool SecurityEnCheck(void)
 		}
 	}
 	API_FS_Close(fd);
-
+*/
 	return SecEn;
 }
 
@@ -62,7 +66,7 @@ void RegNewNum(void)
     int32_t fd;
     int32_t ret;
     bool RegStat = true;
-    uint8_t PhoneNumbers[10][20];
+//    uint8_t PhoneNumbers[10][20];
 	while(1)
 	{
 		num = IVRS_ReqWait(IVRS_TimMax);
@@ -90,6 +94,7 @@ void RegNewNum(void)
 		RegStat = false;
 	else
 	{
+		/*
 		fd = API_FS_Open(regnumfile, FS_O_RDWR | FS_O_CREAT, 0);	//"Security" JSON Object value as true
 		if ( fd < 0)
 		{
@@ -105,22 +110,23 @@ void RegNewNum(void)
 		}
 
 		API_FS_Close(fd);
-		if(ret!=0)
+		*/
+		if(RegNumCheck()!=0)
 		{
 			for(cnttemp=0;cnttemp<10;cnttemp++)
 			{
-				if(strcmp(PhoneNumbers[cnttemp],"")==0)
+				if(strcmp(RegNumbers[cnttemp],"")==0)
 				{
-					strcpy(PhoneNumbers[cnttemp],NumToReg);
+					strcpy(RegNumbers[cnttemp],NumToReg);
 					break;
 				}
 			}
 		}
 		else
 		{
-			strcpy(PhoneNumbers[0],NumToReg);
+			strcpy(RegNumbers[0],NumToReg);
 			for(cnttemp=1;cnttemp<10;cnttemp++)
-				strcpy(PhoneNumbers[cnttemp],"");
+				strcpy(RegNumbers[cnttemp],"");
 		}
 		fd = API_FS_Open(regnumfile, FS_O_RDWR | FS_O_CREAT, 0);	//"Security" JSON Object value as true
 		if ( fd < 0)
@@ -128,7 +134,7 @@ void RegNewNum(void)
 			Trace(1,"Open file failed:%d",fd);
 			RegStat = false;
 		}
-		ret = API_FS_Write(fd, (uint8_t*)PhoneNumbers, 200);
+		ret = API_FS_Write(fd, (uint8_t*)RegNumbers, 200);
 		if(ret<=0)
 			RegStat = false;
 		API_FS_Close(fd);
@@ -137,13 +143,13 @@ void RegNewNum(void)
 		Play_wt588(VMSG_RegNewNum_Suc);
 	else
 		Play_wt588(VMSG_RegNewNum_Fail);
+	ReadCfg();	//Update configuration global variables.
 }
 //function to to read total number of contacts present in the phone book
 int8_t RegNumCheck(void)
 {
-	uint8_t PhoneNumbers[10][20],cnt,cnttemp;
-	int32_t fd;
-	int32_t ret;
+	uint8_t cnt,cnttemp;
+/*
 	fd = API_FS_Open(regnumfile, FS_O_RDWR | FS_O_CREAT, 0);	//"Security" JSON Object value as true
 	if ( fd < 0)
 	{
@@ -154,10 +160,11 @@ int8_t RegNumCheck(void)
 	API_FS_Close(fd);
 	if(ret == 0)
 		return 0;
+*/
 	cnt =0;
 	for(cnttemp=0;cnttemp<10;cnttemp++)
 	{
-		if(!(strcmp(PhoneNumbers[cnttemp],"")==0))
+		if(!(strcmp(RegNumbers[cnttemp],"")==0))
 			cnt++;
 	}
 
@@ -171,7 +178,7 @@ void UnRegNum(void)
 	uint8_t NumToUnReg[20],cnt,cnttemp,num;
 	bool UnRegStat = true;
 	bool NumPresent = false;
-	uint8_t PhoneNumbers[10][20];
+//	uint8_t PhoneNumbers[10][20];
     int32_t fd;
     int32_t ret;
 	Play_wt588(VMSG_UnRegNum_resp);
@@ -202,6 +209,7 @@ void UnRegNum(void)
 		UnRegStat = false;
 	else
 	{
+		/*
 		fd = API_FS_Open(regnumfile, FS_O_RDWR | FS_O_CREAT, 0);	//"Security" JSON Object value as true
 		if ( fd < 0)
 		{
@@ -215,11 +223,12 @@ void UnRegNum(void)
 			OS_Sleep(50);
 		}
 		API_FS_Close(fd);
+		*/
 		for(cnttemp=0;cnttemp<10;cnttemp++)
 		{
-			if(strcmp(PhoneNumbers[cnttemp],NumToUnReg) == 0)
+			if(strcmp(RegNumbers[cnttemp],NumToUnReg) == 0)
 			{
-				strcpy(PhoneNumbers[cnttemp],"");
+				strcpy(RegNumbers[cnttemp],"");
 				NumPresent = true;
 				break;
 			}
@@ -230,7 +239,7 @@ void UnRegNum(void)
 			Trace(1,"Open file failed:%d",fd);
 			UnRegStat = false;
 		}
-		ret = API_FS_Write(fd, (uint8_t*)PhoneNumbers, 200);
+		ret = API_FS_Write(fd, (uint8_t*)RegNumbers, 200);
 		if(ret<=0)
 			UnRegStat = false;
 		API_FS_Close(fd);
@@ -244,15 +253,15 @@ void UnRegNum(void)
 	}
 	else
 		Play_wt588(VMSG_UnRegNum_NoNum);
+
+	ReadCfg();	//Update configuration global variables.
 }
 
 //function to read a phone number at particular location
 
 uint8_t ReadNum(void)
 {
-	uint8_t cnt,cnttemp,UsrReq,PhoneNumbers[10][20];
-	int32_t fd;
-	int32_t ret;
+	uint8_t cnt,cnttemp,UsrReq;
 	while(1)
 	{
 		Play_wt588(VMSG_ReadRegNums_Resp);
@@ -262,6 +271,7 @@ uint8_t ReadNum(void)
 			return UsrReq;
 		if((UsrReq>='0') && (UsrReq <= '9'))
 		{
+			/*
 			fd = API_FS_Open(regnumfile, FS_O_RDONLY|FS_O_CREAT, 0);	//"Security" JSON Object value as true
 			if ( fd < 0)
 			{
@@ -275,12 +285,13 @@ uint8_t ReadNum(void)
 				Trace(1,"Number at location %d is %s",cnttemp,PhoneNumbers[cnttemp]);
 				OS_Sleep(50);
 			}
+			*/
 			Play_wt588(VMSG_ReadRegNums_Start);
 			OS_Sleep(VMSG_Interval);
 			Play_wt588(UsrReq);
 			OS_Sleep(VMSG_Interval);
 			Play_wt588(VMSG_ReadRegNums_Loc);
-			if(strcmp(PhoneNumbers[UsrReq],"")==0)
+			if(strcmp(RegNumbers[UsrReq],"")==0)
 			{
 				Play_wt588(VMSG_ReadRegNums_Fail);
 			}
@@ -289,9 +300,9 @@ uint8_t ReadNum(void)
 				cnt=0;
 				while(1)
 				{
-					if((PhoneNumbers[UsrReq-0x30][cnt]!=0)&&(cnt<20))
+					if((RegNumbers[UsrReq-0x30][cnt]!=0)&&(cnt<20))
 					{
-						Play_wt588(PhoneNumbers[UsrReq-0x30][cnt]);
+						Play_wt588(RegNumbers[UsrReq-0x30][cnt]);
 						cnt++;
 						OS_Sleep(VMSG_Interval);
 					}
@@ -308,29 +319,28 @@ uint8_t ReadNum(void)
 }
 bool SecurityCheck(API_Event_t *CallSMSEvent)
 {
-	uint8_t cnttemp,UsrNumTemp1[20],UsrNumTemp2[20],PhoneNumbers[10][20];
-		int32_t fd;
-		int32_t ret;
-		bool AnsReject = false;
-		if(!SecurityEnCheck())
+	uint8_t cnttemp,UsrNumTemp1[20],UsrNumTemp2[20];
+	bool AnsReject = false;
+	if(!SecurityEnCheck())
+	{
+	///	CALL_Answer();
+		return true;
+	}
+	else
+	{
+		if((strcmp(CallSMSEvent->pParam1,SmartKarshakNum1)==0) ||
+			(strcmp(CallSMSEvent->pParam1,SmartKarshakNum2)==0) ||
+			(strcmp(CallSMSEvent->pParam1,SmartKarshakNum3)== 0) ||
+			(strcmp(CallSMSEvent->pParam1,SmartKarshakNumInt1)==0) ||
+			(strcmp(CallSMSEvent->pParam1,SmartKarshakNumInt2)==0) ||
+			(strcmp(CallSMSEvent->pParam1,SmartKarshakNumInt3)==0) )
 		{
-		///	CALL_Answer();
+				//CALL_Answer();
 			return true;
 		}
 		else
 		{
-			if((strcmp(CallSMSEvent->pParam1,SmartKarshakNum1)==0) ||
-				(strcmp(CallSMSEvent->pParam1,SmartKarshakNum2)==0) ||
-				(strcmp(CallSMSEvent->pParam1,SmartKarshakNum3)== 0) ||
-				(strcmp(CallSMSEvent->pParam1,SmartKarshakNumInt1)==0) ||
-				(strcmp(CallSMSEvent->pParam1,SmartKarshakNumInt2)==0) ||
-				(strcmp(CallSMSEvent->pParam1,SmartKarshakNumInt3)==0) )
-			{
-				//CALL_Answer();
-				return true;
-			}
-			else
-			{
+				/*
 				fd = API_FS_Open(regnumfile, FS_O_RDONLY|FS_O_CREAT, 0);	//"Security" JSON Object value as true
 				if ( fd < 0)
 					AnsReject = true;	//if file opening fails
@@ -338,27 +348,25 @@ bool SecurityCheck(API_Event_t *CallSMSEvent)
 				if(ret == 0)
 					AnsReject = true;	//if there are no registered numbers.
 				API_FS_Close(fd);	//close file
-
-				for(cnttemp=0;cnttemp<10;cnttemp++)
+				*/
+			for(cnttemp=0;cnttemp<10;cnttemp++)
+			{
+				strcpy(UsrNumTemp1,"+91");
+				strcpy(UsrNumTemp2,"91");
+				strcat(UsrNumTemp1,RegNumbers[cnttemp]);
+				strcat(UsrNumTemp2,RegNumbers[cnttemp]);
+				if((strcmp(CallSMSEvent->pParam1,UsrNumTemp1)==0) ||
+					(strcmp(CallSMSEvent->pParam1,UsrNumTemp2)==0) ||
+					(strcmp(CallSMSEvent->pParam1,RegNumbers[cnttemp])==0)
+					)
 				{
-					strcpy(UsrNumTemp1,"+91");
-					strcpy(UsrNumTemp2,"91");
-					strcat(UsrNumTemp1,PhoneNumbers[cnttemp]);
-					strcat(UsrNumTemp2,PhoneNumbers[cnttemp]);
-					if((strcmp(CallSMSEvent->pParam1,UsrNumTemp1)==0) ||
-						(strcmp(CallSMSEvent->pParam1,UsrNumTemp2)==0) ||
-						(strcmp(CallSMSEvent->pParam1,PhoneNumbers[cnttemp])==0)
-						)
-					{
-						AnsReject = true;
-						break;
-					}
+					AnsReject = true;
+					break;
 				}
 			}
-
+		}
 		}
 return AnsReject;
-
 }
 //This function checks the Incoming Call if security is enabled it checks for registered numbers
 //if matches only it answers the call or else it will ignore the call

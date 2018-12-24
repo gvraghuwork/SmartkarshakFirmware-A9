@@ -200,7 +200,9 @@ void MQTT_Task(void *pData)
 				truefalse = 0;
 				break;
         	}
-			OS_Free(mqttevent);
+        	OS_Free(mqttevent->client);
+        	OS_Free(mqttevent->mqtt_data);
+        	OS_Free(mqttevent);
 		//	if(truefalse==0)
 			//	break;
         }

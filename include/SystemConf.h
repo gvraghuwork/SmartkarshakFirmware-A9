@@ -33,7 +33,7 @@
 
 #include "reg8955/global_macros.h"
 #include "reg8955/aif.h"
-
+#include "reg8955/timer.h"
 #include "jsmn.h"
 
 #include "ReqProc.h"
@@ -87,6 +87,10 @@ extern uint8_t regnumfile[50];			//declared in CALL.c
 extern uint32_t regnumfilelen;		//declared in CALL.c
 extern uint8_t alertsfile[50];			//declared in alerts.c
 extern uint32_t alertsfilelen;		//declared in alerts.c
+
+extern bool AutoEn;					//declared in IVRS.c
+extern bool SecEn;					//declared in CALL.c
+extern uint8_t RegNumbers[10][20];	//declared in CALL.c
 
 typedef struct{
 	uint8_t DTMFTone;
@@ -154,6 +158,7 @@ void RegNewNum(void);					//defined in call.c
 void UnRegNum(void);					//defined in call.c
 uint8_t ReadNum(void);						//defined in call.c
 bool Answer_Call(API_Event_t *);					//defined in call.c
+void ReadCfg(void);						//defined in CALL.c
 
 //Tasks
 void AutoStart_Task(void *);			//defined in StartDiag.c

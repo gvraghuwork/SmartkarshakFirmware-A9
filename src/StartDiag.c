@@ -91,7 +91,7 @@ void SysStart(void *pData)
 		}
 	}
 	while(1)
-		OS_Sleep(10000);
+		OS_Sleep(100000);
 	OS_DeleteTask(systemStartHandle);
 }
 void ClearRelays_Task(void *pvParameters)
@@ -316,12 +316,13 @@ void AutoStart_Task(void *pvParameters)
 
 bool AutoStartCheck(void)
 {
+	/*
 	bool autoen = false;
 	int32_t fd;
 	int32_t ret;
 	uint8_t autoconf[200];
 	jsmn_parser autojparse;
-	jsmntok_t autojtokens[10]; /* We expect no more than 128 tokens */
+	jsmntok_t autojtokens[10]; /// We expect no more than 128 tokens
 	char autojsonObjVal[25];
 	int r;
 
@@ -348,6 +349,6 @@ bool AutoStartCheck(void)
 		}
 	}
 	API_FS_Close(fd);
-
-	return autoen;
+ */
+	return AutoEn;
 }
