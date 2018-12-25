@@ -291,7 +291,7 @@ uint8_t ReadNum(void)
 			Play_wt588(UsrReq);
 			OS_Sleep(VMSG_Interval);
 			Play_wt588(VMSG_ReadRegNums_Loc);
-			if(strcmp(RegNumbers[UsrReq],"")==0)
+			if(strcmp(RegNumbers[UsrReq-0x30],"")==0)
 			{
 				Play_wt588(VMSG_ReadRegNums_Fail);
 			}

@@ -451,7 +451,7 @@ void ReadCfg(void)
 	/////////////////End of Auto Enable Read////////////////////////////////////////////
 
 	///////////////////// Security Enable Check and update the global variable//////////////
-	SecEn = true;
+	SecEn = false;
 	fd = API_FS_Open(securityfile, FS_O_RDONLY, 0);
 		if(fd < 0)	//if file open fails
 		{
