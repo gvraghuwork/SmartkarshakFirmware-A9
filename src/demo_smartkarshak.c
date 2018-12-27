@@ -128,7 +128,8 @@ void SystemTasks(void *pData)
 }
 void WatchDogKick(void *pvParameters)
 {
-	hwp_timer->WDTimer_LoadVal = 10000;
+	OS_Sleep(30000);
+	hwp_timer->WDTimer_LoadVal = 1000000;
 	hwp_timer->WDTimer_Ctrl = (TIMER_START);
 	while(1)
 	{
