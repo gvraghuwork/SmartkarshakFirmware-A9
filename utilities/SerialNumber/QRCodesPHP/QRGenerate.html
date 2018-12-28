@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<style>
+.Large
+{
+    font-size: 16pt;
+    height: 500px;
+	width : 1000px;
+	rows : 100;
+	text-align :right;
+}
+</style>
+<body>
+<form action="/QRCode.php" name="QRTextInput" method = "post">
+  Enter Text to Generate QR Code:<br>
+  <div class = "form-row">
+	 <textarea id = "qrText" name="qrText" style="width:1000px;height:500px;"></textarea><br>
+	 </div>
+  <br>
+  <div>
+  <input type="Submit" value="Generate">
+  </div>
+</form>
+</body>
+</html>

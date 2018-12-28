@@ -5,7 +5,7 @@
 004	- 	Goto settings Menu, Press 3
 005	- 	Pump set is successfully Started
 006	- 	Pump Set is Successfully Stopped
-007	-	
+007	-	Failed to complete the Operation
 008	-	
 009	-	
 010	-	Welcome to Settings Page

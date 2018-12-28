@@ -28,8 +28,9 @@ int main( int argc, char *argv[] )
 	size_t FileSize;
 	long cnt;
 	char TxtFileName[40],LodFileName[40],temp[40];
-	char TxtFileStr[BufSize],LodFileStr[2*BufSize+500];
+	char TxtFileStr[BufSize],LodFileStr[2*BufSize+500],*LodStrPtr;
 	FILE *tFile,*lFile;
+	long LodStrCnt;
 	strcpy(TxtFileName,argv[1]);
 	//removing extention of file name
 	for(i=0;i<strlen(TxtFileName);i++)
@@ -88,11 +89,15 @@ int main( int argc, char *argv[] )
 	cnt+=4;
 	printf("\n Added zeros characters for end of contenents");
 	printf("\n Filling fffffff for unsed 64kB bytes....");
+	LodStrCnt = strlen(LodFileStr);
+	LodStrPtr = LodFileStr+LodStrCnt;
 	for(;cnt<(0x10000);)
 	{
-		strcat(LodFileStr,"ffffffff");
+	//	strcat(LodFileStr,"ffffffff\n");
+		memcpy((void *)LodStrPtr,(void *)"ffffffff\n",9); 
 		cnt=cnt+4;
-		strcat(LodFileStr,"\n");
+		LodStrPtr+=9;
+	//	strcat(LodFileStr,"\n");
 	}
 	strcat(LodFileStr,"\0");
 	printf("\n Saving .lod file");
