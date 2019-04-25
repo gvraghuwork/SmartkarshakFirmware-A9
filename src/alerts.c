@@ -36,6 +36,8 @@ void ALERTS_Task(void* pData)
 		OS_Sleep(AlertsCheckInterval);
 		if((PhA == true)&&(PhB == true) && (PhC == true))
 			NewPwrStat = true;
+		else
+			NewPwrStat = false;
 		NewMotStat = MStatus;
 		if((OldPwrStat != NewPwrStat)||(OldMotStat!=NewMotStat))
 		{	//Start of Power Status Change
