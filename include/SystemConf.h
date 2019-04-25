@@ -77,7 +77,11 @@
 #define AutoStartFile		"/AutoStart.cfg"
 #define SecurityFile		"/Security.cfg"
 #define RegNumbersFile		"/RegNumbers.cfg"
-#define AlertsFile			"/Alerts.cfg"
+#define AlertsCallFile		"/AlertsCall.cfg"
+#define AlertsSmsFile		"/AlertsSms.cfg"
+#define VoltStngFile		"/VoltStng.cfg"
+
+#define AlertsCheckInterval	60000UL
 
 extern uint8_t autofile[50];	//declared in IVRS.c
 extern uint32_t autofilelen;	//declared in IVRS.c
@@ -85,12 +89,19 @@ extern uint8_t securityfile[50];	//declared in CALL.c
 extern uint32_t securityfilelen;	//declared in CALL.c
 extern uint8_t regnumfile[50];			//declared in CALL.c
 extern uint32_t regnumfilelen;		//declared in CALL.c
-extern uint8_t alertsfile[50];			//declared in alerts.c
-extern uint32_t alertsfilelen;		//declared in alerts.c
+extern uint8_t alertscallfile[50];			//declared in alerts.c
+extern uint32_t alertscallfilelen;		//declared in alerts.c
+extern uint8_t alertssmsfile[50];		//declared in alerts.c
+extern uint32_t alertssmsfilelen;		//declared in alerts.c
+extern uint8_t voltstngfile[50];		//declared in IVRS.c
+extern uint32_t voltstngfilelen;		//declared in IVRS.c
 
 extern bool AutoEn;					//declared in IVRS.c
 extern bool SecEn;					//declared in CALL.c
+extern bool AlertsCallEn;			//declared in IVRS.c
+extern bool AlertsSmsEn;			//declared in IVRS.c
 extern uint8_t RegNumbers[10][20];	//declared in CALL.c
+extern int8_t VoltSens;				//declared in IVRS.c
 
 typedef struct{
 	uint8_t DTMFTone;
@@ -122,6 +133,7 @@ extern HANDLE 	pwrMonitorHandle;		//declared in StartDiag.c
 extern HANDLE 	clearRelaysHandle;	//declared in StartDiag.c
 extern HANDLE	NetworkMonitorTaskHandle;	//declared in StartDiag.c
 extern HANDLE 	AutoStartTaskHandle;		//declared in StartDiag.c
+extern HANDLE	AlertsTaskHandle;			//declared in alerts.c
 
 extern HANDLE 	IVRS_Task_Handle;		//declared in IVRS.c
 
@@ -169,6 +181,7 @@ void SMS_Task(void *);					//defined in demo_smartkarshak.c
 void IVRS_Task(void *);					//defined in IVRS.c
 void Diag_Task(void *);					//defined in StartDiag.c
 void MQTT_Task(void *);					//defined in MQTT.c
+void ALERTS_Task(void *);				//defined in alerts.c
 
 #define AutoStart_Task_prio			40
 #define ClearRelays_Task_prio		26
@@ -179,4 +192,5 @@ void MQTT_Task(void *);					//defined in MQTT.c
 #define Diag_Task_prio				39
 #define MQTT_Task_prio				36
 #define NetworkMonitor_Task_prio	15
+#define ALERTS_Task_prio			41
 #endif /* SYSTEMCONF_H_ */

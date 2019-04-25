@@ -22,7 +22,7 @@
 #define	VMSG_AutoStartMenu		11				//011	-	Goto Auto Start Menu, Press 1
 #define VMSG_SecurityMenu		12				//012	-	Goto Security Menu, Press 2
 #define VMSG_AlertsMenu			13				//013	-	Goto Auto Alerts Menu, Press 3
-												//014	-
+#define VMSG_VoltStngMenu		14				//014	-	Goto Voltage Settings Menu, Press 4
 												//015	-
 												//016	-
 												//017	-
@@ -99,23 +99,56 @@
 												//088	-
 												//089	-
 												//090	-
-												//091	-
-												//092	-
-												//093	-
+#define VMSG_AlertsWlcme		91				//091	-	Welcome to Alerts Menu
+#define VMSG_AlertsCallResp		92				//092	-	Goto Call Alerts Menu, Press 1
+#define VMSG_AlertsSmsResp		93				//093	-	Goto SMS Alerts Menu, Press 2
 												//094	-
 												//095	-
 												//096	-
 												//097	-
 												//098	-
 												//099	-
-												//100	-
-
+#define	VMSG_AlertsCallWlcme	100				//100	-	Welcome to Call Alerts
+#define VMSG_AlertsCallEnReq	101				//101	-	Call Alerts are Enabled, To Disable Press 2
+#define VMSG_AlertsCallDisReq	102				//102	- 	Call Alerts are Disabled, To Enable Press 1
+#define VMSG_AlertsCallEnResp	103				//103	- 	Call Alerts successfully Enabled.
+#define VMSG_AlertsCallDisResp	104				//104	-	Call Alerts Successfully Disabled
+#define VMSG_AlertsCallUpFail	105				//105	-	Call Alerts Update failed
+												//106	-
+												//107	-
+												//108	-
+												//109	-
+#define	VMSG_AlertsSmsWlcme		110				//110	-	Welcome to SMS Alerts
+#define VMSG_AlertsSmsEnReq		111				//111	-	SMS Alerts are Enabled, To Disable Press 2
+#define VMSG_AlertsSmsDisReq	112				//112	- 	SMS Alerts are Disabled, To Enable Press 1
+#define VMSG_AlertsSmsEnResp	113				//113	- 	SMS Alerts successfully Enabled.
+#define VMSG_AlertsSmsDisResp	114				//114	-	SMS Alerts Successfully Disabled
+#define VMSG_AlertsSmsUpFail	115				//115	-	SMS Alerts Update Failed
+												//116	-
+												//117	-
+												//118	-
+												//119	-
+#define VMSG_VoltStngWlcme		120				//120	-	Welcome to Voltage Settings
+#define VMSG_VoltStngResp		121				//121	-	The Present Voltage Setting is
+#define VMSG_VoltStngReq		122				//122	-	Press 1 to 9 numbers to set new Voltage setting
+#define	VMSG_VoltStngRespUp		123				//123	-	The Voltage setting is successfully updated.
+#define VMSG_VoltStngRespUpFail 124				//124	-	Voltage Setting update failed
+												//125	-
+												//126	-
+												//127	-
+												//128	-
+												//129	-
+												//130	-
 
 #define VMSG_Interval			500
 #define IVRS_TimMax				15000
 
 #define AutoEn_JSON			"{ \"AutoStart\" : \"TRUE\"  }"
 #define AutoDis_JSON		"{ \"AutoStart\" : \"FALSE\" }"
+#define AlertsCallEn_JSON	"{ \"AlertsCall\" : \"TRUE\" }"
+#define AlertsCallDis_JSON	"{ \"AlertsCall\" : \"FALSE\" }"
+#define AlertsSmSEn_JSON	"{ \"AlertsSMS\" : \"TRUE\" }"
+#define AlertsSmSDis_JSON	"{ \"AlertsSMS\" : \"FALSE\" }"
 
 #define 	GobackKeyRcvd	if(dtmfrcvd!=0xff) return; OS_Sleep(VMSG_Interval);
 
@@ -123,11 +156,16 @@ void Play_wt588(uint8_t );
 void IVRS_Settings(void);
 void IVRS_SettingsMenu(void);
 uint8_t IVRS_AutoSettings(void);
+uint8_t IVRS_AlertsSettings(void);
+void IVRS_AlertsSettingsMenu(void);
+uint8_t IVRS_VoltSettings(void);
 void IVRS_NavigationMenu(void);
 uint8_t IVRS_ReqWait(uint16_t );
 uint8_t IVRS_SecuritySettings(void);
 void IVRS_SecuritySettingsMenu(void);
 void IVRS_NumReg(void);
 uint8_t IVRS_NumUnReg(void);
+void CallAlertsCh(bool );
+void SmsAlertsCh(bool );
 
 #endif /* IVRS_H_ */

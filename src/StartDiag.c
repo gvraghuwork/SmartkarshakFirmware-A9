@@ -247,10 +247,10 @@ void PwrStatRead_Task(void *pvParameters)
 			PhAP  = PhA;
 			PhBP  = PhB;
 			PhCP  = PhC;
-			MStatus = (MStat<80)?true:false;
-			PhA = (PhAStat<80)?true:false;
-			PhB = (PhBStat<80)?true:false;
-			PhC = (PhCStat<80)?true:false;
+			MStatus = (MStat<VoltSens)?true:false;
+			PhA = (PhAStat<VoltSens)?true:false;
+			PhB = (PhBStat<VoltSens)?true:false;
+			PhC = (PhCStat<VoltSens)?true:false;
 
 			PwrStatCnt = MStat = PhAStat = PhBStat = PhCStat = 0;
 			//if any of the phase fails and the Motor was on then stop sequence is initiated.

@@ -99,6 +99,9 @@ void GSMfunction(API_Event_t *systemEvent)
 	case API_EVENT_ID_CALL_HANGUP:
 		Call_Status = false;
 		break;
+	case API_EVENT_ID_CALL_DIAL:
+		Call_Status = true;
+		break;
 	case API_EVENT_ID_CALL_DTMF:
 		Trace(1,"Received para11 = %d, para12 = %d , pParam1 = %s, pParam2 = %s",
 				systemEvent->param1,systemEvent->param2,systemEvent->pParam1,systemEvent->pParam2);
@@ -141,13 +144,14 @@ void smartkarshak_Main()
 {
 	SystemErrNo = 10;
 	Call_Status = false;
-
 	WatchDogKick_Handle = OS_CreateTask(WatchDogKick,NULL,NULL,128,0,0,0,"This is Watch Dog Task");
 
 	LocalLanguage2UnicodeBigEndian(AutoStartFile,strlen(AutoStartFile),CHARSET_UTF_8,(uint8_t **)&autofile,&autofilelen);
 	LocalLanguage2UnicodeBigEndian(SecurityFile,strlen(SecurityFile),CHARSET_UTF_8,(uint8_t **)&securityfile,&securityfilelen);
 	LocalLanguage2UnicodeBigEndian(RegNumbersFile,strlen(RegNumbersFile),CHARSET_UTF_8,(uint8_t **)&regnumfile,&regnumfilelen);
-	LocalLanguage2UnicodeBigEndian(AlertsFile,strlen(AlertsFile),CHARSET_UTF_8,(uint8_t **)&alertsfile,&alertsfilelen);
+	LocalLanguage2UnicodeBigEndian(AlertsCallFile,strlen(AlertsCallFile),CHARSET_UTF_8,(uint8_t **)&alertscallfile,&alertscallfilelen);
+	LocalLanguage2UnicodeBigEndian(AlertsSmsFile,strlen(AlertsSmsFile),CHARSET_UTF_8,(uint8_t **)&alertssmsfile,&alertssmsfilelen);
+	LocalLanguage2UnicodeBigEndian(VoltStngFile,strlen(VoltStngFile),CHARSET_UTF_8,(uint8_t **)&voltstngfile,&voltstngfilelen);
 	ReadCfg();	//Update User configuration global variables.
 
 	systemTasks = OS_CreateTask(SystemTasks,NULL,NULL,4096,0,0,0,"This is the Main System Interface Task");
@@ -164,7 +168,8 @@ void smartkarshak_Main()
 	systemStartHandle = OS_CreateTask(SysStart,NULL,NULL,2048,6,0,0,"This tasks starts Hardware");
 //	DTMF_Task_Handle = OS_CreateTask(DTMF_Task,NULL,NULL,512,9,0,0,"This tasks handles DTMF codes");
 	SMS_Task_Handle =  OS_CreateTask(SMS_Task,NULL,NULL,2048,SMS_Task_prio,0,0,"This task handles SMS events");
-	IVRS_Task_Handle = OS_CreateTask(IVRS_Task,NULL,NULL,1024,IVRS_Task_prio,0,0,"This task Handles IVRS");
+	IVRS_Task_Handle = OS_CreateTask(IVRS_Task,NULL,NULL,2048,IVRS_Task_prio,0,0,"This task Handles IVRS");
+	AlertsTaskHandle = OS_CreateTask(ALERTS_Task,NULL,NULL,1024,ALERTS_Task_prio,0,0,"This task Handles Alerts");
 }
 
 void SMS_Task(void* pData)

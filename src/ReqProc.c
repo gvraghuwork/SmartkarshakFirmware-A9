@@ -85,8 +85,9 @@ void ReqProc(char *rcv_buf,char *send_buf, int len)
 	        					strcat(send_buf,",\"MotStatus\":\"Updating\"");
 	        					MotTmOutCntr = 0;		//it will be reset while starting the Motor.
 	        					OnbyApp = true;		//Motor is turned on App
-	        					GPIO_SetLevel(OnRelayCfg,GPIO_LEVEL_HIGH);
-	        					OS_ReleaseSemaphore(semClearRelay);
+	        					MotorOn();
+	        					//GPIO_SetLevel(OnRelayCfg,GPIO_LEVEL_HIGH);
+	        					//OS_ReleaseSemaphore(semClearRelay);
 	        				}
 	        				else
 	        				{
@@ -104,8 +105,9 @@ void ReqProc(char *rcv_buf,char *send_buf, int len)
 	        			}
 	        			else if (strcmp(jsonObjVal,"Off")==0)
 	        			{
-	        				GPIO_SetLevel(OffRelayCfg,GPIO_LEVEL_HIGH);
-	        				OS_ReleaseSemaphore(semClearRelay);
+	        				MotorOff();
+	        				//GPIO_SetLevel(OffRelayCfg,GPIO_LEVEL_HIGH);
+	        				//OS_ReleaseSemaphore(semClearRelay);
 	           				if(MStatus == true)
 	        				{
 	        					OnbyApp = false;

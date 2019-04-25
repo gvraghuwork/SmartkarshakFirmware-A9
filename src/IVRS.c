@@ -14,7 +14,12 @@ HANDLE 	IVRS_Task_Handle;
 volatile uint8_t dtmfrcvd;
 uint8_t autofile[50];
 uint32_t autofilelen;
+uint8_t voltstngfile[50];
+uint32_t voltstngfilelen;
 bool AutoEn;
+bool AlertsCallEn;
+bool AlertsSmsEn;
+int8_t VoltSens = 80;
 void IVRS_Task(void* pData)
 {
 //	DTMF_Event_t* IVRS_Request = NULL;  //as OS_WaitEvent does not have timout used a global variable
@@ -158,6 +163,14 @@ void IVRS_Settings()
 					return;
 				break;
 			case '3':
+				IVRS_SubMenuResp = IVRS_AlertsSettings();
+				if((IVRS_SubMenuResp == 42) || (IVRS_SubMenuResp == 35))  //* = 42 or # = 35
+					return;
+				break;
+			case '4':
+				IVRS_SubMenuResp = IVRS_VoltSettings();
+				if((IVRS_SubMenuResp == 42) || (IVRS_SubMenuResp == 35))  //* = 42 or # = 35
+					return;
 				break;
 			case '#':
 				return;
@@ -182,6 +195,8 @@ void IVRS_SettingsMenu()
 	Play_wt588(VMSG_SecurityMenu);
 	GobackKeyRcvd;
 	Play_wt588(VMSG_AlertsMenu);
+	GobackKeyRcvd;
+	Play_wt588(VMSG_VoltStngMenu);
 	GobackKeyRcvd;
 	IVRS_NavigationMenu();
 }
@@ -410,7 +425,182 @@ uint8_t IVRS_ReqWait(uint16_t dtmfTimout)
 		IVRS_ReqNum = 42;		//To goto main menu and disable Voice chip
 	return IVRS_ReqNum;
 }
+//Function to Enable Alerts Settings of Call and SMS.
+uint8_t IVRS_AlertsSettings(void)
+{
+	uint8_t IVRS_AlertsReqNum = 0xff;
+	while(1)
+	{
+		IVRS_AlertsSettingsMenu();
+		OS_Sleep(VMSG_Interval);
+		IVRS_NavigationMenu();
+		IVRS_AlertsReqNum = IVRS_ReqWait(IVRS_TimMax);
+		switch(IVRS_AlertsReqNum)
+		{
+			case '1':
+				if(AlertsCallEn == true )
+				{
+					OS_Sleep(VMSG_Interval);
+					Play_wt588(VMSG_AlertsCallWlcme);
+					OS_Sleep(VMSG_Interval);
+					Play_wt588(VMSG_AlertsCallEnReq);
+					if(IVRS_ReqWait(IVRS_TimMax)== '2')	//if a Disable Call Alerts Request is received
+						CallAlertsCh(false);
+				}
+				else
+				{
+					OS_Sleep(VMSG_Interval);
+					Play_wt588(VMSG_AlertsCallWlcme);
+					OS_Sleep(VMSG_Interval);
+					Play_wt588(VMSG_AlertsCallDisReq);
+					if(IVRS_ReqWait(IVRS_TimMax)== '1')	//if Enable Call Alerts Request is received
+						CallAlertsCh(true);
+				}
+				break;
+			case '2':
+				if(AlertsSmsEn == true )
+				{
+					OS_Sleep(VMSG_Interval);
+					Play_wt588(VMSG_AlertsSmsWlcme);
+					OS_Sleep(VMSG_Interval);
+					Play_wt588(VMSG_AlertsSmsEnReq);
+					if(IVRS_ReqWait(IVRS_TimMax)== '2')	//if a Disable SMS Alerts Request is received
+						SmsAlertsCh(false);
+				}
+				else
+				{
+					OS_Sleep(VMSG_Interval);
+					Play_wt588(VMSG_AlertsSmsWlcme);
+					OS_Sleep(VMSG_Interval);
+					Play_wt588(VMSG_AlertsSmsDisReq);
+					if(IVRS_ReqWait(IVRS_TimMax)== '1')	//if Enable SMS Alerts Request is received
+						SmsAlertsCh(true);
+				}
+				break;
+			case '*':
+			case '#':
+				return IVRS_AlertsReqNum;
+				break;
+			case '9':
+				break;
+			default :
+				return 0xff;	//if no request is received goto previous menu
+				break;
+		}
+	}
+}
+////function to play alerts menu settings
+void IVRS_AlertsSettingsMenu(void)
+{
+	OS_Sleep(VMSG_Interval);
+	Play_wt588(VMSG_AlertsWlcme);
+	OS_Sleep(VMSG_Interval);
+	Play_wt588(VMSG_AlertsCallResp);
+	OS_Sleep(VMSG_Interval);
+	Play_wt588(VMSG_AlertsSmsResp);
+	OS_Sleep(VMSG_Interval);
+	IVRS_NavigationMenu();
+}
+///////////Function to write CALL Alerts value to file
+void CallAlertsCh(bool EnDis)
+{
+	int32_t fd;
+	int32_t ret;
+	bool FileWriteStat = true;
+	fd = API_FS_Open(alertscallfile, FS_O_RDWR | FS_O_CREAT, 0);	//"AlertsCall" JSON Object value as true
+	if ( fd < 0)
+	{
+		Trace(1,"Open file failed:%d",fd);
+		FileWriteStat = false;
+	}
+	if(EnDis)	//If Call Alerts Enable Request is received
+		ret = API_FS_Write(fd, (uint8_t*)AlertsCallEn_JSON, strlen(AlertsCallEn_JSON));
+	else		//If Call Alerts Disable Request is received
+		ret = API_FS_Write(fd, (uint8_t*)AlertsCallDis_JSON, strlen(AlertsCallDis_JSON));
+	API_FS_Close(fd);
+	if(ret<=0)
+		FileWriteStat = false;
+	if(FileWriteStat)
+	{
+		if(EnDis)
+			Play_wt588(VMSG_AlertsCallEnResp);
+		else
+			Play_wt588(VMSG_AlertsCallDisResp);
+	}
+	else
+		Play_wt588(VMSG_AlertsCallUpFail);
+	ReadCfg();	//Update configuration global variables.
+}
 
+///////////Function to write SMS Alerts value to file
+void SmsAlertsCh(bool EnDis)
+{
+	int32_t fd;
+	int32_t ret;
+	bool FileWriteStat = true;
+	fd = API_FS_Open(alertssmsfile, FS_O_RDWR | FS_O_CREAT, 0);	//"AlertsSMS" JSON Object value as true
+	if ( fd < 0)
+	{
+		Trace(1,"Open file failed:%d",fd);
+		FileWriteStat = false;
+	}
+	if(EnDis)	//If Call Alerts Enable Request is received
+		ret = API_FS_Write(fd, (uint8_t*)AlertsSmSEn_JSON, strlen(AlertsSmSEn_JSON));
+	else		//If Call Alerts Disable Request is received
+		ret = API_FS_Write(fd, (uint8_t*)AlertsSmSDis_JSON, strlen(AlertsSmSDis_JSON));
+	API_FS_Close(fd);
+	if(ret<=0)
+		FileWriteStat = false;
+	if(FileWriteStat)
+	{
+		if(EnDis)
+			Play_wt588(VMSG_AlertsSmsEnResp);
+		else
+			Play_wt588(VMSG_AlertsSmsDisResp);
+	}
+	else
+		Play_wt588(VMSG_AlertsSmsUpFail);
+	ReadCfg();	//Update configuration global variables.
+}
+////////////function to update the voltage sensitivity ////////////////////
+uint8_t IVRS_VoltSettings(void)
+{
+	int32_t fd;
+	int32_t ret;
+	bool FileWriteStat = true;
+	uint8_t FilBuf[50];
+	uint8_t SensVolt;
+	Play_wt588(VMSG_VoltStngWlcme);
+	OS_Sleep(VMSG_Interval);
+	Play_wt588(VMSG_VoltStngResp);
+	OS_Sleep(VMSG_Interval);
+	Play_wt588(VMSG_0+VoltSens/10);		//play Voltage sensitivity value in number
+	OS_Sleep(VMSG_Interval);
+	Play_wt588(VMSG_VoltStngReq);
+	SensVolt = IVRS_ReqWait(IVRS_TimMax);
+	if((SensVolt>='1')&&(SensVolt<='9'))
+	{
+		sprintf(FilBuf," { \"VoltSens\" : \"%2d\" } ",(SensVolt-'0')*10);
+		fd = API_FS_Open(voltstngfile, FS_O_RDWR | FS_O_CREAT, 0);	//"AlertsSMS" JSON Object value as true
+		if ( fd < 0)
+		{
+			Trace(1,"Open Voltage Setting file failed:%d",fd);
+			FileWriteStat = false;
+		}
+		ret = API_FS_Write(fd, (uint8_t*)FilBuf, strlen(FilBuf));
+		API_FS_Close(fd);
+		if(ret<=0)
+			FileWriteStat = false;
+		if(FileWriteStat)
+			Play_wt588(VMSG_VoltStngRespUp);
+		else
+			Play_wt588(VMSG_VoltStngRespUpFail);
+		ReadCfg();
+	}
+	else
+		return SensVolt;
+	return 0xff;
+}
 void ReadCfg(void)
 {
 	int32_t fd;
@@ -495,4 +685,73 @@ void ReadCfg(void)
 	/////////////////  End of Read Registered Numbers	////////////////////////////////////
 		if(!NumPresent)		//if no registered numbers present security will be disabled.
 			SecEn = false;
+	/////////////////// Check CALL Alerts Status  ////////////////////////////////////////
+		AlertsCallEn = false;
+		fd = API_FS_Open(alertscallfile, FS_O_RDONLY, 0);
+		if(fd < 0)	//if file open fails
+		{
+			AlertsCallEn = false;
+			Trace(1,"Error opening Call Alerts conf file as read only");
+		}
+		ret = API_FS_Read(fd,FilBuf,200);
+		FilBuf[ret] = 0;	//to ensure end of the string to zero
+		Trace(1,"Call Alerts file contents = %s",FilBuf);
+
+		jsmn_init(&Cfgjparse);	//initialize the JSON Object
+		r = jsmn_parse(&Cfgjparse, FilBuf, ret,Cfgjtokens,sizeof(Cfgjtokens)/sizeof(Cfgjtokens[0]));
+		if( !((r<1) || Cfgjtokens[0].type != JSMN_OBJECT))
+		{
+			if(jsonget(FilBuf,Cfgjtokens,"AlertsCall",CfgjsonObjVal,r)!=-1)
+			{
+				if(strcmp(CfgjsonObjVal,"TRUE")==0)
+				{
+					AlertsCallEn = true;
+				}
+			}
+		}
+		API_FS_Close(fd);
+		/////////////////// Check SMS Alerts Status  ////////////////////////////////////////
+		AlertsSmsEn = false;
+		fd = API_FS_Open(alertssmsfile, FS_O_RDONLY, 0);
+		if(fd < 0)	//if file open fails
+		{
+			AlertsSmsEn = false;
+			Trace(1,"Error opening SMS Alerts conf file as read only");
+		}
+		ret = API_FS_Read(fd,FilBuf,200);
+		FilBuf[ret] = 0;	//to ensure end of the string to zero
+		Trace(1,"SMS Alerts file contents = %s",FilBuf);
+
+		jsmn_init(&Cfgjparse);	//initialize the JSON Object
+		r = jsmn_parse(&Cfgjparse, FilBuf, ret,Cfgjtokens,sizeof(Cfgjtokens)/sizeof(Cfgjtokens[0]));
+		if( !((r<1) || Cfgjtokens[0].type != JSMN_OBJECT))
+		{
+			if(jsonget(FilBuf,Cfgjtokens,"AlertsSMS",CfgjsonObjVal,r)!=-1)
+			{
+				if(strcmp(CfgjsonObjVal,"TRUE")==0)
+				{
+					AlertsSmsEn = true;
+				}
+			}
+		}
+		API_FS_Close(fd);
+/////////////////// Read Voltage Sensitivity  ////////////////////////////////////////
+		fd = API_FS_Open(voltstngfile, FS_O_RDONLY, 0);
+		if(fd < 0)	//if file open fails
+		{
+			AlertsSmsEn = false;
+			Trace(1,"Error opening Voltage Settings file as read only");
+		}
+		ret = API_FS_Read(fd,FilBuf,200);
+		FilBuf[ret] = 0;	//to ensure end of the string to zero
+		Trace(1,"Voltage settings file contents = %s",FilBuf);
+		jsmn_init(&Cfgjparse);	//initialize the JSON Object
+		r = jsmn_parse(&Cfgjparse, FilBuf, ret,Cfgjtokens,sizeof(Cfgjtokens)/sizeof(Cfgjtokens[0]));
+		if( !((r<1) || Cfgjtokens[0].type != JSMN_OBJECT))
+		{
+			if(jsonget(FilBuf,Cfgjtokens,"VoltSens",CfgjsonObjVal,r)!=-1)
+				VoltSens = atoi(CfgjsonObjVal);
+			Trace(1,"Voltage Sensitivity is %d",VoltSens);
+		}
+		API_FS_Close(fd);
 }
