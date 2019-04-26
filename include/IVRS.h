@@ -146,8 +146,8 @@
 #define AutoEn_JSON			"{ \"AutoStart\" : \"TRUE\"  }"
 #define AutoDis_JSON		"{ \"AutoStart\" : \"FALSE\" }"
 #define AlertsCallEn_JSON	"{ \"AlertsCall\" : \"TRUE\" }"
-#define AlertsCallDis_JSON	"{ \"AlertsCall\" : \"FALSE\" }"
-#define AlertsSmSEn_JSON	"{ \"AlertsSMS\" : \"TRUE\" }"
+#define AlertsCallDis_JSON	"{ \"AlertsCall\" : \"FALSE\"}"
+#define AlertsSmSEn_JSON	"{ \"AlertsSMS\" : \"TRUE\"  }"
 #define AlertsSmSDis_JSON	"{ \"AlertsSMS\" : \"FALSE\" }"
 
 #define 	GobackKeyRcvd	if(dtmfrcvd!=0xff) return; OS_Sleep(VMSG_Interval);
