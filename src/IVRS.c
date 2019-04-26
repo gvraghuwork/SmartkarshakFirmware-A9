@@ -739,7 +739,6 @@ void ReadCfg(void)
 		fd = API_FS_Open(voltstngfile, FS_O_RDONLY, 0);
 		if(fd < 0)	//if file open fails
 		{
-			AlertsSmsEn = false;
 			Trace(1,"Error opening Voltage Settings file as read only");
 		}
 		ret = API_FS_Read(fd,FilBuf,200);
