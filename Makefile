@@ -2,8 +2,6 @@
 ## Don't touch the next line unless you know what you're doing.##
 ## ----------------------------------------------------------- ##
 PROJECT_NAME	= SmartKarshakFirmware
-FWVER			= F1.0.0
-HWVER			= H0.1
 
 PROJ_NAME		= $(PROJECT_NAME)--$(HWVER)-$(FWVER)
 # Name of the module
@@ -25,8 +23,13 @@ IS_ENTRY_POINT := no
 ## ------------------------------------ ##
 ## 	Add your custom flags here          ##
 ## ------------------------------------ ##
-MYCFLAGS += -DFWVER="\""$(FWVER)"\"" -DHWVER="\""$(HWVER)"\""
+MYCFLAGS += -DFWVER="\""$(FWVER)"\"" -DHWVER="\""$(HWVER)"\"" -D$(LANG)
 
+ifeq "$(CT_RELEASE)" "debug"
+MYCFLAGS += -DRDBG=1
+else
+MYCFLAGS += -DRDBG=0
+endif
 ## ------------------------------------- ##
 ##	List all your sources here           ##
 ## ------------------------------------- ##

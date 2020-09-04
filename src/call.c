@@ -67,6 +67,7 @@ void RegNewNum(void)
     int32_t ret;
     bool RegStat = true;
 //    uint8_t PhoneNumbers[10][20];
+    memset(NumToReg,0,20);
 	while(1)
 	{
 		num = IVRS_ReqWait(IVRS_TimMax);
@@ -115,7 +116,7 @@ void RegNewNum(void)
 		{
 			for(cnttemp=0;cnttemp<10;cnttemp++)
 			{
-				if(strcmp(RegNumbers[cnttemp],"")==0)
+				if((strcmp(RegNumbers[cnttemp],"")==0)||(strcmp(RegNumbers[cnttemp],NumToReg)==0))
 				{
 					strcpy(RegNumbers[cnttemp],NumToReg);
 					break;
@@ -183,6 +184,7 @@ void UnRegNum(void)
     int32_t ret;
 	Play_wt588(VMSG_UnRegNum_resp);
 	cnt = 0;
+	memset(NumToUnReg,0,20);
 	while(1)
 	{
 		num = IVRS_ReqWait(IVRS_TimMax);
@@ -234,6 +236,10 @@ void UnRegNum(void)
 			}
 		}
 		fd = API_FS_Open(regnumfile, FS_O_RDWR | FS_O_CREAT, 0);	//Open Phone numbers files
+#if(RDBG)
+		for(cnttemp=0;cnttemp<10;cnttemp++)
+			Trace(1,"Number present at %d = %s",cnttemp,RegNumbers[cnttemp]);
+#endif
 		if ( fd < 0)
 		{
 			Trace(1,"Open file failed:%d",fd);
@@ -261,7 +267,7 @@ void UnRegNum(void)
 
 uint8_t ReadNum(void)
 {
-	uint8_t cnt,cnttemp,UsrReq;
+	uint8_t cnt,UsrReq;
 	while(1)
 	{
 		Play_wt588(VMSG_ReadRegNums_Resp);

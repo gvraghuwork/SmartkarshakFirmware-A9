@@ -152,7 +152,16 @@
 
 #define 	GobackKeyRcvd	if(dtmfrcvd!=0xff) return; OS_Sleep(VMSG_Interval);
 
+#if (!OnChipAudio)
 void Play_wt588(uint8_t );
+#else
+typedef struct{
+			uint32_t Size;
+			uint8_t * data;
+		}msgary;
+void Play_Msg(uint8_t );
+#define Play_wt588	Play_Msg
+#endif
 void IVRS_Settings(void);
 void IVRS_SettingsMenu(void);
 uint8_t IVRS_AutoSettings(void);

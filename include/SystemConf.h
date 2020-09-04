@@ -34,7 +34,11 @@
 #include "reg8955/global_macros.h"
 #include "reg8955/aif.h"
 #include "reg8955/timer.h"
+#include "reg8955/sys_Ifc2.h"
+#include "reg8955/global_macros.h"
 #include "jsmn.h"
+
+#define OnChipAudio		1
 
 #include "ReqProc.h"
 #include "IVRS.h"
@@ -44,7 +48,7 @@
 
 #define ApnName				"airtelgprs.com"
 #define NetworkRetryDelay	60				//in Seconds Seconds
-#define DataStartAddr  	0x88250000UL
+#define DataStartAddr  	0x88350000UL
 #define SYSTEM_ERR_CNTR_MAX 10;
 #define DiagBlinkTime 10000
 
@@ -66,11 +70,15 @@
 #define MotStatPin		2
 #define DiagLedPin		27
 
+
+#if (!OnChipAudio)
 #define wt588_Reset_Pin 25
 #define wt588_MOSI_Pin 	3
 #define wt588_SCK_Pin	0
 #define wt588_CS_Pin	1
 #define wt588_Busy_Pin	4
+#endif
+
 
 #define		STRCAT(buf,name,val,coma)	strcat(buf," \"");strcat(buf,name);strcat(buf,"\" : \"");strcat(buf,val);strcat(send_buf,"\" "coma)
 

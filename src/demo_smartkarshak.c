@@ -144,6 +144,7 @@ void smartkarshak_Main()
 {
 	SystemErrNo = 10;
 	Call_Status = false;
+
 	WatchDogKick_Handle = OS_CreateTask(WatchDogKick,NULL,NULL,128,0,0,0,"This is Watch Dog Task");
 
 	LocalLanguage2UnicodeBigEndian(AutoStartFile,strlen(AutoStartFile),CHARSET_UTF_8,(uint8_t **)&autofile,&autofilelen);
@@ -168,7 +169,7 @@ void smartkarshak_Main()
 	systemStartHandle = OS_CreateTask(SysStart,NULL,NULL,2048,6,0,0,"This tasks starts Hardware");
 //	DTMF_Task_Handle = OS_CreateTask(DTMF_Task,NULL,NULL,512,9,0,0,"This tasks handles DTMF codes");
 	SMS_Task_Handle =  OS_CreateTask(SMS_Task,NULL,NULL,2048,SMS_Task_prio,0,0,"This task handles SMS events");
-	IVRS_Task_Handle = OS_CreateTask(IVRS_Task,NULL,NULL,2048,IVRS_Task_prio,0,0,"This task Handles IVRS");
+	IVRS_Task_Handle = OS_CreateTask(IVRS_Task,NULL,NULL,8192,IVRS_Task_prio,0,0,"This task Handles IVRS");
 	AlertsTaskHandle = OS_CreateTask(ALERTS_Task,NULL,NULL,1024,ALERTS_Task_prio,0,0,"This task Handles Alerts");
 }
 

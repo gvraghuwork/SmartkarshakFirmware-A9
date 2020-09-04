@@ -1,0 +1,1 @@
+copy launch.bat file into GPRS_C_SDK main folder and run it.

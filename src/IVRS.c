@@ -6,8 +6,26 @@
  */
 #include "SystemConf.h"
 
+#if (!OnChipAudio)
 GPIO_config_t wt588_Reset,wt588_MOSI,wt588_SCK,wt588_CS,wt588_Busy;
 GPIO_LEVEL wt588_Busy_Level;
+#else
+#define sndbufsize			128000
+#define MicBufSize			320
+int16_t sndbuf[sndbufsize/2];
+//uint8_t wavraw[sndbufsize/2];
+#if(RDBG)
+	void (*vpp_SpeechSetProcessMicEnableFlag_p)(int16_t) 	= 	(void *)0xffffffff881027d5;
+	int16_t*(*vpp_SpeechGetTxPcmBuffer_p)(void) 			= 	(void *)0xffffffff88102499;
+	volatile uint32_t * TrameCntPtr 						=  	(uint32_t *)0xa201727c;
+#else
+	void (*vpp_SpeechSetProcessMicEnableFlag_p)(int16_t) 	= 	(void *)0xffffffff880f0c1d;
+	int16_t*(*vpp_SpeechGetTxPcmBuffer_p)(void) 			= 	(void *)0xffffffff880f08e1;
+	volatile uint32_t * TrameCntPtr 						=  	(uint32_t *)0xa201694C;
+
+#endif
+	extern msgary audmsgs[];
+#endif
 volatile bool Call_Status;
 DTMF_Event_t* dtmfEvent;
 HANDLE 	IVRS_Task_Handle;
@@ -26,6 +44,7 @@ void IVRS_Task(void* pData)
 
 	dtmfEvent = (DTMF_Event_t *)OS_Malloc(sizeof(DTMF_Event_t));
 					//allocate memory for global unit
+#if (!OnChipAudio)
 	PM_PowerEnable(POWER_TYPE_VPAD,true);
 
 	wt588_Reset 	= 	(GPIO_config_t){.defaultLevel = GPIO_LEVEL_LOW,
@@ -48,14 +67,24 @@ void IVRS_Task(void* pData)
 	GPIO_Init(wt588_SCK);
 	GPIO_Init(wt588_CS);
 	GPIO_Init(wt588_Busy);
+#endif
 	while(1)
 	{
 		if(Call_Status)			//Call is progress
 		{
+#if (!OnChipAudio)
 			GPIO_SetLevel(wt588_Reset,GPIO_LEVEL_HIGH);
 			OS_Sleep(1000);
+#else
+		hwp_sysIfc2->ch[0].control = SYS_IFC2_DISABLE;
+		hwp_sysIfc2->ch[0].start_addr = hwp_sysIfc2->ch[1].start_addr;
+		hwp_sysIfc2->ch[0].control = SYS_IFC2_ENABLE;
+#endif
+
 			Play_wt588(VMSG_Welcome);
+#if (!OnChipAudio)
 			OS_Sleep(1000);
+#endif
 			while(1)		//Call Loop
 			{
 				if((PhA == true)&&(PhB == true)&&(PhC==true)&&(MStatus==true))
@@ -100,6 +129,7 @@ void IVRS_Task(void* pData)
 						break;
 					default:
 						Play_wt588(VMSG_SettingsMenu);
+						OS_Sleep(VMSG_Interval);
 						break;
 				}
 				if(!Call_Status)
@@ -109,11 +139,16 @@ void IVRS_Task(void* pData)
 		}	//End call is progress
 		else	//if call is not progress
 		{
-			OS_Sleep(2000);
+		OS_Sleep(2000);
+#if (!OnChipAudio)
+
 			GPIO_SetLevel(wt588_Reset,GPIO_LEVEL_LOW);
+#endif
 		}
+		OS_Sleep(500);
 	}
 }
+#if (!OnChipAudio)
 void Play_wt588(uint8_t PlayNum)
 {
 	uint8_t tempNum,BusyTmout;
@@ -142,6 +177,55 @@ void Play_wt588(uint8_t PlayNum)
 			break;
 	}while(!wt588_Busy_Level);
 }
+#else
+void Play_Msg(uint8_t PlayNum)
+{
+	int32_t FilSize,TrameCnt;
+	int16_t *sendMic;
+	vpp_SpeechSetProcessMicEnableFlag_p(false);
+//	Trace(1,"Play File Size = %ld",sizeof(audmsgs));
+	sendMic = (int16_t*)(UINT32)vpp_SpeechGetTxPcmBuffer_p();
+
+		//round of file size to near by multiples of MicBufCnt
+	FilSize = (((audmsgs[PlayNum].Size)/MicBufSize)+2)*MicBufSize;
+		memset(sndbuf,0,sndbufsize);
+		Trace(1,"modified file size is %d",FilSize);
+
+	   	if(!Call_Status)
+	   		return;
+	   	if((FilSize > sndbufsize/2) || (FilSize == 0))
+	   		return;
+	   	for(int pcnt = 0;pcnt<FilSize;pcnt++)
+		{
+	   		if(pcnt<(audmsgs[PlayNum].Size))
+	   			sndbuf[pcnt*2]= (int16_t)((audmsgs[PlayNum].data[pcnt])-0x80)<<5;
+	   		else
+	   		{
+	   			sndbuf[pcnt*2]= 0;
+	   		}
+	   		if(pcnt)
+	   			sndbuf[pcnt*2-1] = (sndbuf[pcnt*2]+sndbuf[pcnt*2-2])/2;
+	   	}
+
+	   	TrameCnt = *TrameCntPtr;
+
+	   	for(int i = 0; i<FilSize*4;)
+	   	{
+
+	   		while(TrameCnt == *TrameCntPtr)
+	   		    OS_Sleep(2);
+	   		TrameCnt = *TrameCntPtr;
+	   		memcpy(((void *)sendMic),((void *)sndbuf)+i,MicBufSize*2);
+	   		if((TrameCnt)%2==0)
+	   			i = i+MicBufSize*2;
+	   		if(!Call_Status)
+	   		    break;
+	   	}
+	   	while(TrameCnt == *TrameCntPtr)
+	   		   		    OS_Sleep(2);
+	 //  	OS_Sleep(1000);
+}
+#endif
 //function for IVRS Settings page
 void IVRS_Settings()
 {
@@ -154,27 +238,25 @@ void IVRS_Settings()
 		{
 			case '1':
 				IVRS_SubMenuResp = IVRS_AutoSettings();
-				if((IVRS_SubMenuResp == 42) || (IVRS_SubMenuResp == 35))  //* = 42 or # = 35
+				if(IVRS_SubMenuResp == 42)   //* = 42 or # = 35
 					return;
 				break;
 			case '2':
 				IVRS_SubMenuResp = IVRS_SecuritySettings();
-				if((IVRS_SubMenuResp == 42) || (IVRS_SubMenuResp == 35))  //* = 42 or # = 35
+				if(IVRS_SubMenuResp == 42)  //* = 42 or # = 35
 					return;
 				break;
 			case '3':
 				IVRS_SubMenuResp = IVRS_AlertsSettings();
-				if((IVRS_SubMenuResp == 42) || (IVRS_SubMenuResp == 35))  //* = 42 or # = 35
+				if(IVRS_SubMenuResp == 42)  //* = 42 or # = 35
 					return;
 				break;
 			case '4':
 				IVRS_SubMenuResp = IVRS_VoltSettings();
-				if((IVRS_SubMenuResp == 42) || (IVRS_SubMenuResp == 35))  //* = 42 or # = 35
+				if(IVRS_SubMenuResp == 42)   //* = 42 or # = 35
 					return;
 				break;
 			case '#':
-				return;
-				break;
 			case '*':
 				return;
 				break;
@@ -366,10 +448,11 @@ uint8_t IVRS_SecuritySettings(void)
     			break;
     		case '5':
     			SubMenuResp = ReadNum();
-    			if(SubMenuResp != 42)//* = 42
-    				break;
-    		case '*':
+    			if(SubMenuResp != 42) //* = 42
+    				return SubMenuResp;
+    			break;
     		case '#':
+    		case '*':
     			return IVRS_SecUsrReq;
     			break;
     		case '9':
@@ -423,6 +506,7 @@ uint8_t IVRS_ReqWait(uint16_t dtmfTimout)
 	dtmfrcvd = 0xff;	//flush the previous codes
 	if(!Call_Status)
 		IVRS_ReqNum = 42;		//To goto main menu and disable Voice chip
+	OS_Sleep(100);
 	return IVRS_ReqNum;
 }
 //Function to Enable Alerts Settings of Call and SMS.

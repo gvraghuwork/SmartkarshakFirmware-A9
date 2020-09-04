@@ -50,6 +50,7 @@ void SysStart(void *pData)
 
 	numofBytes = strlen(SysConfString);
 	SysConfString[numofBytes] = 0;	//End of the string
+//	Trace(1,"%s",SysConfString);
 	if(numofBytes == 0)
 		Trace(1,"\nNew Hardware....\nPlease Configure the SystemSetup");
 	else if(SysConfString[0]!='{')
@@ -279,14 +280,23 @@ void SysMainStart(void)
 
 void MotorOn(void)
 {
+#if 0   // For Demonstration Board
+	GPIO_SetLevel(OnRelayCfg,GPIO_LEVEL_HIGH);
+#else
 	GPIO_SetLevel(OnRelayCfg,GPIO_LEVEL_HIGH);
 	OS_ReleaseSemaphore(semClearRelay);
+#endif
+
 }
 
 void MotorOff(void)
 {
+#if 0	//For Demonstration Board
+	GPIO_SetLevel(OnRelayCfg,GPIO_LEVEL_LOW);
+#else
 	GPIO_SetLevel(OffRelayCfg,GPIO_LEVEL_HIGH);
 	OS_ReleaseSemaphore(semClearRelay);
+#endif
 }
 
 void AutoStart_Task(void *pvParameters)
